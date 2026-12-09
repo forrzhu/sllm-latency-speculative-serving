@@ -2,44 +2,70 @@
 
 COMS E6998-008 Scaling LLMs, course project (Forrest Zhu).
 
-How do chunked prefill, prefill/decode (P/D) disaggregation and speculative decoding interact on a
-fixed two-GPU budget, when the objective is the number of requests that meet both a TTFT and a
-TPOT target?
+How do chunked prefill, prefill/decode disaggregation and speculative decoding interact on a
+fixed two-GPU budget, when the goal is the number of requests that are answered fast enough?
+A request counts only if its first token arrives within a time limit (TTFT, time to first token)
+and every later token arrives within a per-token limit (TPOT, time per output token).
 
 ## Setup
 
-- vLLM 0.32.0, Qwen3-8B (BF16), RedHatAI EAGLE-3 drafter for Qwen3-8B, pinned revisions
-- 2x NVIDIA A40 48 GB on one host
-- Configurations: B0 continuous batching (no chunked prefill), M1 chunked prefill,
-  M2 P/D via Mooncake, M3 chunked prefill + EAGLE-3, M4 P/D + EAGLE-3
+- Serving engine: vLLM 0.32.0
+- Model: Qwen3-8B (BF16); draft model for speculative decoding: RedHatAI EAGLE-3 drafter for
+  Qwen3-8B (both at pinned revisions)
+- Hardware: 2x NVIDIA A40 48 GB in one machine
+
+## Configurations compared
+
+All configurations use the same two GPUs, model and prompts. The scripts and result files refer
+to them by short names, listed in the last column.
+
+| Configuration | What it does | Name in scripts and results |
+|---|---|---|
+| Baseline | vLLM default continuous batching without chunked prefill; each GPU runs a full copy of the model and receives half of the requests | `B0` |
+| Chunked prefill | Long prompts are processed in 2,048-token pieces so they do not block token generation for other requests | `M1` |
+| Prefill/decode disaggregation | GPU 1 only processes prompts, GPU 2 only generates answers; the attention (KV) cache is sent between them with Mooncake | `M2` |
+| Chunked prefill + speculative decoding | The EAGLE-3 draft model guesses the next tokens (3 by default; 1 and 5 also tested) and the 8B model checks them in one step | `M3` |
+| Disaggregation + speculative decoding | Both of the above | `M4` |
+
+## Workloads and metrics
+
+- Prompts are cut from real arXiv papers (`ccdv/arxiv-summarization`, validation split; see
+  `corpus/SOURCE.md`).
+- Two request mixes: long prompts with short answers (about 3,072 tokens in, 128 out; called
+  `prefill` in result files) and short prompts with long answers (about 256 in, 512 out; called
+  `decode`).
+- Requests arrive at random times (Poisson process) at a fixed average rate for 60 s; all
+  requests are then allowed to finish (120 s timeout per request).
+- Latency targets: long-prompt mix TTFT ≤ 2 s and TPOT ≤ 100 ms; long-answer mix TTFT ≤ 1 s and
+  TPOT ≤ 50 ms. Goodput is the number of requests per second that meet both targets.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `pilot_client/` | Open-loop streaming load generator, workload builder, metrics (TTFT, TPOT, goodput), Prometheus scraping |
-| `launch/` | Launch scripts for the colocated and P/D configurations, with all flags in one env file |
-| `quick/` | Load-sweep driver (`midpoint_sweep.sh`), pod setup, result aggregation |
-| `analysis/` | Bootstrap CIs and tests (`stats.py`), PyTorch-profiler trace analysis (`profile_analysis.py`), figures, MLflow logging |
-| `results/` | Aggregated results of every load point, MLflow run export, statistics, profile summary |
+| `pilot_client/` | Load generator (streaming, open loop), workload builder, metrics (TTFT, TPOT, goodput), Prometheus scraping |
+| `launch/` | Launch scripts for each configuration, with all settings in one env file |
+| `quick/` | Load-sweep driver (`midpoint_sweep.sh`), machine setup, result aggregation |
+| `analysis/` | Confidence intervals and tests (`stats.py`), PyTorch Profiler trace analysis (`profile_analysis.py`), figures, MLflow logging |
+| `results/` | Aggregated results for every load point, MLflow run export, statistics, profile summary |
 | `figures/` | Figures used in the mid-point report |
-| `gates/`, `instrumentation/`, `interface/` | Correctness gates, logging patch and notes on the pinned vLLM interfaces |
+| `gates/`, `instrumentation/`, `interface/` | Correctness checks, logging patch and notes on the pinned vLLM interfaces |
 | `tests/` | Unit tests (`pytest tests`) |
 
 ## Reproducing a sweep
 
 ```bash
 export PILOT_COMMON_ENV=launch/runpod.env
-bash quick/pod_setup.sh             # GPU check, pinned model download
-bash quick/midpoint_sweep.sh M3     # B0 | M1 | M3 | M2
+bash quick/pod_setup.sh             # GPU check, download the pinned models
+bash quick/midpoint_sweep.sh M3     # configuration name from the table above
 python3 quick/aggregate.py <results_dir> <out_dir>
 ```
 
-The prompt corpus is built from `ccdv/arxiv-summarization` (validation split); see
-`corpus/SOURCE.md`. Experiment tracking uses MLflow; `results/mlflow_runs.csv` exports all runs.
+Experiment tracking uses MLflow; `results/mlflow_runs.csv` exports all runs.
 
 ## Status (mid-point)
 
-B0, M1 and M3 are measured on both workloads, including a draft-length sweep (K = 1, 3, 5) and
-kernel-level profiles. The Mooncake P/D path (M2/M4) runs end to end for sequential requests but
-fails under concurrent load over TCP; this is the main open item.
+The baseline, chunked prefill, and chunked prefill + speculative decoding are measured on both
+request mixes, including draft lengths of 1, 3 and 5 tokens and GPU profiles. Prefill/decode
+disaggregation runs end to end for single requests, but under concurrent load the Mooncake
+transfer over TCP fails; making it work is the main open item.
