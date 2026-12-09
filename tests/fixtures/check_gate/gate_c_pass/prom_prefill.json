@@ -1,0 +1,19 @@
+{
+ "any_reset": false,
+ "counters": {
+  "vllm:prompt_tokens_total{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 20000.0,
+   "before": 0.0,
+   "delta": 20000.0
+  }
+ },
+ "elapsed_wall_s": 100.0,
+ "histograms": {},
+ "other": {
+  "vllm:kv_cache_usage_perc{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 0.0125,
+   "before": 0.0,
+   "kind": "gauge"
+  }
+ }
+}

@@ -1,0 +1,4 @@
+$ nvidia-smi topo -m 
+	GPU0	GPU1
+GPU0	 X 	SYS
+GPU1	SYS	 X 

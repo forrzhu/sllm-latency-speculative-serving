@@ -1,0 +1,4 @@
+$ nvidia-smi --query-gpu=index,driver_version --format=csv 
+index, driver_version
+0, 580.00.00
+1, 580.00.00

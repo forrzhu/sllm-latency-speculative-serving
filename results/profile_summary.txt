@@ -1,0 +1,5 @@
+cfg | load | decode steps | median seqs/step | median tokens verified/step | median step period (ms) | GPU busy | GEMM / attention / other share of kernel time
+B0 | light (2 req/s) | 403 | 9 | 9 | 26.8 | 100% | 91% / 6% / 2%
+B0 | heavy (8 req/s) | 180 | 58 | 58 | 35.1 | 99% | 75% / 21% / 3%
+M3 | light (2 req/s) | 95 | 6 | 24 | 32.1 | 99% | 91% / 7% / 2%
+M3 | heavy (8 req/s) | 32 | 48 | 190 | 74.0 | 99% | 70% / 26% / 4%

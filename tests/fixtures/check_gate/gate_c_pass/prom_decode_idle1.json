@@ -1,0 +1,24 @@
+{
+ "any_reset": false,
+ "counters": {
+  "vllm:external_prefix_cache_hits_total{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 19117.0,
+   "before": 19117.0,
+   "delta": 0.0
+  },
+  "vllm:prompt_tokens_total{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 20000.0,
+   "before": 20000.0,
+   "delta": 0.0
+  }
+ },
+ "elapsed_wall_s": 12.0,
+ "histograms": {},
+ "other": {
+  "vllm:kv_cache_usage_perc{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 0.0,
+   "before": 0.0125,
+   "kind": "gauge"
+  }
+ }
+}

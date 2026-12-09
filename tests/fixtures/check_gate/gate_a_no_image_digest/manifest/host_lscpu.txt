@@ -1,0 +1,2 @@
+$ lscpu 
+Architecture: x86_64

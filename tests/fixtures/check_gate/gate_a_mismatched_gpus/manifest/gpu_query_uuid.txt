@@ -1,0 +1,4 @@
+$ nvidia-smi --query-gpu=index,uuid --format=csv 
+index, uuid
+0, GPU-00000000-1111-2222-3333-000000000000
+1, GPU-00000000-1111-2222-3333-111111111111

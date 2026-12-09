@@ -1,0 +1,5 @@
+config=M3
+kind=synthetic
+run_id=gateA-m3
+common_env_sha256=d3f16392886086a22ebb9914041ad864a39a0578691668204995c8559873cd9d
+status=SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU

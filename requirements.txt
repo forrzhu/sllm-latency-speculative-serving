@@ -1,0 +1,10 @@
+# Measurement client for the pilot. Pinned to the versions the local test run used
+# (2026-11-17, CPython 3.12.13 and 3.14.4 on macOS arm64; not run on 3.11, not run on Linux).
+#
+# Runtime: aiohttp only. aiohttp 3.14.5 declares Requires-Python >=3.10 and satisfies the
+# pinned vLLM v0.32.0 constraint `aiohttp >= 3.14.3` (vllm-src requirements/common.txt:18),
+# so it can share an environment with the server if needed.
+aiohttp==3.14.5
+
+# Tests only.
+pytest==9.2.0

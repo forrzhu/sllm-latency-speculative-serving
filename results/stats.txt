@@ -1,0 +1,24 @@
+TPOT speedup of M3 (K=3) over B0, decode-heavy: mean ratio [95% bootstrap CI], Mann-Whitney p
+  2 req/s: 1.95x [1.91, 1.99]  n=123/123  p=7.4e-42
+  4 req/s: 1.90x [1.86, 1.94]  n=218/218  p=6.3e-73
+  6 req/s: 1.59x [1.55, 1.63]  n=363/364  p=4.3e-111
+  8 req/s: 0.97x [0.95, 0.99]  n=527/527  p=2.0e-05
+TPOT speedup over B0 by draft length, decode-heavy
+  K=1 2 req/s: 1.53x [1.50, 1.55]
+  K=1 6 req/s: 1.27x [1.25, 1.28]
+  K=1 8 req/s: 0.90x [0.89, 0.92]
+  K=3 2 req/s: 1.95x [1.90, 1.99]
+  K=3 6 req/s: 1.59x [1.55, 1.63]
+  K=3 8 req/s: 0.97x [0.95, 0.99]
+  K=5 2 req/s: 1.90x [1.85, 1.95]
+  K=5 6 req/s: 1.14x [1.11, 1.18]
+  K=5 8 req/s: 0.75x [0.73, 0.77]
+SLO attainment with 95% Wilson interval
+  prefill 3 req/s B0: 59% [52, 67]  (98/165)
+  prefill 3 req/s M1: 40% [33, 48]  (66/165)
+  prefill 3 req/s M3: 67% [60, 74]  (111/165)
+  decode 8 req/s B0: 40% [36, 44]  (212/527)
+  decode 8 req/s M1: 39% [35, 44]  (208/527)
+  decode 8 req/s M3: 41% [37, 45]  (216/527)
+  prefill 3 req/s B0 vs M1: Fisher exact p=6.2e-04
+  prefill 3 req/s B0 vs M3: Fisher exact p=1.7e-01

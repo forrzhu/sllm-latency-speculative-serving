@@ -1,0 +1,2 @@
+$ synthetic 
+/sys/devices/system/node/node0 cpulist=0-31

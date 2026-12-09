@@ -1,0 +1,22 @@
+$ synthetic 
+{
+ "pinned_revision": "08610ffa01dd9f16731fe8f627b85905b6aa51c4",
+ "repo": "RedHatAI/Qwen3-8B-speculator.eagle3",
+ "snapshots": {
+  "ffffffffffffffffffffffffffffffffffffffff": {
+   "files": {
+    "config.json": {
+     "exists": true,
+     "sha256": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "size": 1290
+    },
+    "model.safetensors": {
+     "blob": "0101010101010101010101010101010101010101010101010101010101010101",
+     "exists": true,
+     "size": 2000000000
+    }
+   }
+  }
+ },
+ "verdict": "PINNED_SNAPSHOT_ABSENT"
+}

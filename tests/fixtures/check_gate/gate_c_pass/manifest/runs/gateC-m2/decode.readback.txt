@@ -1,0 +1,8 @@
+# Read-back for decode (config M2) written 2026-11-20T15:20:00Z (SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU)
+# Patterns are log templates read in the pinned source; a first real run decides whether they appear.
+SEEN      [vllm/v1/worker/gpu_worker.py:517-518 (absent means Model Runner V1)]
+          INFO 11-20 15:10:00 [gpu_worker.py:518] Using V2 Model Runner
+SEEN      [vllm/platforms/cuda.py:446 (forced backend: 'Using %s backend.')]
+          INFO 11-20 15:10:01 [cuda.py:446] Using AttentionBackendEnum.FLASH_ATTN backend.
+SEEN      [vllm/v1/worker/gpu_worker.py:759-762]
+          INFO 11-20 15:11:00 [gpu_worker.py:760] Available KV cache memory: 24.00 GiB

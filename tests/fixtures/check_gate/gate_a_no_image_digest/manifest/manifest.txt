@@ -1,0 +1,5 @@
+manifest_created_utc=2026-11-20T15:00:00Z
+status=SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU
+vllm_version_pin=0.32.0
+target_revision_configured=1234567890abcdef1234567890abcdef12345678
+draft_revision_pin=08610ffa01dd9f16731fe8f627b85905b6aa51c4

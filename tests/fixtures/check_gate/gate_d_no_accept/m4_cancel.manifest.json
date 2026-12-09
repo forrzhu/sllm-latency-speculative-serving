@@ -1,0 +1,32 @@
+{
+ "cancel_after_events": 3,
+ "cancel_request_ids": [
+  "s000000",
+  "s000001"
+ ],
+ "concurrency": 1,
+ "config": {
+  "api": "completions",
+  "base_url": "http://127.0.0.1:8000",
+  "continuous_usage": true,
+  "model": "qwen3-8b",
+  "payload_template": {
+   "temperature": 0
+  },
+  "prompt_as": "token_ids",
+  "request_timeout_s": 120,
+  "return_token_ids": true
+ },
+ "endpoint": "http://127.0.0.1:8000/v1/completions",
+ "mode": "cancel_test",
+ "n_records": 4,
+ "n_requests": 4,
+ "phase_after_cancel_status_counts": {
+  "success": 2
+ },
+ "phase_cancel_status_counts": {
+  "cancelled_by_client": 2
+ },
+ "start_wall_time": 1795199400.0,
+ "tested": "SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU"
+}

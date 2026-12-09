@@ -1,0 +1,30 @@
+{
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "generator": "SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU",
+ "max_extra_shared_tokens": 0,
+ "max_pairwise_lcp": 3,
+ "n_prompts": 6,
+ "render": "chat",
+ "server_max_model_len": 8192,
+ "specs": [
+  {
+   "class": "p512",
+   "count": 2,
+   "target_tokens": 512
+  },
+  {
+   "class": "p2k",
+   "count": 2,
+   "target_tokens": 2048
+  },
+  {
+   "class": "p7k",
+   "count": 2,
+   "target_tokens": 7000
+  }
+ ],
+ "template_prefix_len": 3,
+ "tolerance": 2
+}

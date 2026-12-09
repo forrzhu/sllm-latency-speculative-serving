@@ -1,0 +1,6 @@
+expected_version=0.32.0
+expected_commit=5df63a7203cdb9328d824a27b682e77c7b9928be
+installed_version=0.32.0+cu130
+verdict=VERSION_MATCH
+installed_commit=g5df63a720
+installed_commit_source=_version.py

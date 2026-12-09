@@ -1,0 +1,4 @@
+$ nvidia-smi --query-gpu=index,name --format=csv 
+index, name
+0, NVIDIA RTX A6000
+1, NVIDIA RTX A6000

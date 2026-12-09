@@ -1,0 +1,2 @@
+operator_supplied_image=vllm/vllm-openai@sha256:abababababababababababababababababababababababababababababababab
+note=synthetic

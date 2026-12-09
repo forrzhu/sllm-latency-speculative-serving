@@ -1,0 +1,2 @@
+manifest_created_utc=2026-11-20T16:20:00Z
+status=SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU

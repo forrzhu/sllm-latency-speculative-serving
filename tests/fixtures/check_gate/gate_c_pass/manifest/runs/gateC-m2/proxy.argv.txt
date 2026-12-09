@@ -1,0 +1,10 @@
+/opt/venv/bin/python3
+/opt/vllm-src/examples/disaggregated/mooncake_connector/mooncake_connector_proxy.py
+--host
+127.0.0.1
+--port
+8000
+--prefill
+http://127.0.0.1:8010
+--decode
+http://127.0.0.1:8020

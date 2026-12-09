@@ -1,0 +1,3390 @@
+{
+  "schema_version": 1,
+  "prepared": "2026-11-18; revised 2026-12-02 after review",
+  "what_this_is": "Every numeric criterion used by gates/check_gate.py and gates/RUNBOOK.md, each with its source and status.",
+  "nothing_has_run_on_a_gpu": "These are criteria, not results. No gate has been run. The checker has only read synthetic fixtures (tests/fixtures/check_gate).",
+  "statuses": {
+    "frozen": "Stated in pilot-plan.md or m4-source-audit.md. The quote is verbatim (markdown emphasis and code marks removed). Where the document gives no number, 'reading' says how the number was derived.",
+    "frozen reading - needs user confirmation": "A number or rule read by this package into a frozen text that does not state it. It cites the frozen documents only and decides the frozen verdict like 'frozen', but check_gate.py lists it under readings_needing_user_confirmation and the user must confirm it before a gate is accepted.",
+    "provisional - needs user decision": "Exists only in the unadopted revision (final.md section 12). Not adopted. check_gate.py reports these in a separate block and they never change the frozen verdict or the exit code."
+  },
+  "source_files_relative_to": "the Project folder that contains Pilot-2026-11-17",
+  "evaluated_by_values": {
+    "check_gate.py": "evaluated from evidence files; without evidence the result is not_evaluable",
+    "manual": "listed by the checker under manual_evidence_required; answered by a person in the gate decision record",
+    "not implemented": "no tooling in this package; always reported as not_evaluable",
+    "parameter": "a number used inside another criterion"
+  },
+  "comparators": [
+    "==",
+    "<=",
+    ">=",
+    ">",
+    "<",
+    "superset_of",
+    "name_contains_any",
+    "evidence_present"
+  ],
+  "numeric_encodings_to_confirm": [
+    "8K total context = 8192 tokens (launch/common.env MAX_MODEL_LEN; W.frozen.context_cap)",
+    "2K-token input = 2048 tokens, 7K-token input = 7000 tokens (pilot_client/README.md example specs; W.frozen.length_classes)",
+    "Every criterion with status 'frozen reading - needs user confirmation' (check_gate.py lists them in each verdict)"
+  ],
+  "criteria": [
+    {
+      "id": "BUDGET.frozen.gpu_hours_cap",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Aggregate GPU-hours used so far across all gates",
+      "comparator": "<=",
+      "value": 12,
+      "unit": "GPU-hours",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Initial compute cap: 12 aggregate GPU-hours, equivalent to $7.20 at the proposal's procurement ceiling of $0.60 per GPU-hour"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate",
+          "quote": "Recommended first paid allocation: at most 4–6 wall-clock hours on two GPUs (8–12 aggregate GPU-hours), with the complete two-GPU quote verified first."
+        }
+      ],
+      "reading": "Sum over budget-log entries of (end - start in hours) x GPUs billed. Evaluated on every gate with the cumulative log.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "BUDGET.frozen.price_ceiling",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Quoted price per GPU-hour",
+      "comparator": "<=",
+      "value": 0.6,
+      "unit": "USD per GPU-hour",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Initial compute cap: 12 aggregate GPU-hours, equivalent to $7.20 at the proposal's procurement ceiling of $0.60 per GPU-hour"
+        }
+      ],
+      "reading": "The quoted two-GPU instance price divided by two, as written in the budget log by the operator.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "BUDGET.frozen.quote_recorded",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Two-GPU instance quote recorded before use",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate",
+          "quote": "Recommended first paid allocation: at most 4–6 wall-clock hours on two GPUs (8–12 aggregate GPU-hours), with the complete two-GPU quote verified first."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "BUDGET.frozen.engineering_days",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Focused engineering days spent on the M4 joint path",
+      "comparator": "<=",
+      "value": 2,
+      "unit": "days",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "Two focused engineering days or the pilot spending cap exhausted without a reproducible pass: continue B0/M1/M2/M3, retain M4 as a documented integration outcome, and reserve remaining budget for the main controlled study."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Time-box joint-path debugging to one focused development day before deciding the experiment matrix."
+        }
+      ],
+      "reading": "Operator-kept count. pilot-plan.md time-boxes joint-path debugging to one day; the audit's stop criterion is two.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "BUDGET.frozen.log_current",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Problems showing the budget log is not current",
+      "comparator": "==",
+      "value": 0,
+      "unit": "problems",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Initial compute cap: 12 aggregate GPU-hours, equivalent to $7.20 at the proposal's procurement ceiling of $0.60 per GPU-hour; storage and setup are charged separately."
+        }
+      ],
+      "reading": "--as-of is the UTC time of the check. The log must have an open entry, or its last entry must have ended at most max_minutes_after_last_entry_end before --as-of; --as-of must not precede the last entry's end; every client run of the verdict must have started (run manifest start_wall_time) inside a logged entry. Without --as-of or a start time the criterion is not evaluable. The 15 minutes are a reading.",
+      "evaluated_by": "check_gate.py",
+      "parameters": {
+        "max_minutes_after_last_entry_end": 15
+      }
+    },
+    {
+      "id": "BUDGET.frozen.request_timeout_s",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Largest per-request client timeout on paid time",
+      "comparator": "<=",
+      "value": 120,
+      "unit": "seconds",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Initial compute cap: 12 aggregate GPU-hours, equivalent to $7.20 at the proposal's procurement ceiling of $0.60 per GPU-hour; storage and setup are charged separately."
+        }
+      ],
+      "reading": "Every pilot_client command of the RUNBOOK passes --request-timeout-s 120. Estimate, not a measurement: a 7K-token prefill of an 8B model is of the order of seconds, the KV of 7000 tokens (about 1 GB at 147,456 bytes per token) moves in about a second on loopback TCP, 128 decode tokens take seconds, and P's abort timeout is 30 s; with smoke --fail-fast a hang then costs at most two minutes. check_gate.py notes any run of the gate whose manifest records a larger or no timeout.",
+      "evaluated_by": "parameter"
+    },
+    {
+      "id": "BUDGET.frozen.joint_path_debug_days",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Focused development days spent debugging the joint (M4) path",
+      "comparator": "<=",
+      "value": 1,
+      "unit": "days",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Time-box joint-path debugging to one focused development day before deciding the experiment matrix."
+        }
+      ],
+      "reading": "Operator-kept count, answered in the Gate D decision record. At more than one day: stop and ask (gates/RUNBOOK.md).",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "A.frozen.gpu_count",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "GPUs visible on the host",
+      "comparator": "==",
+      "value": 2,
+      "unit": "GPUs",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Two matching GPUs; target and draft load; selected backend operates"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Two matching same-host A40 or RTX A6000 48GB GPUs, TP1."
+        }
+      ],
+      "reading": "Rows of nvidia-smi --query-gpu=index,name.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.gpu_models_identical",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Distinct GPU model names",
+      "comparator": "==",
+      "value": 1,
+      "unit": "models",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Two matching GPUs; target and draft load; selected backend operates"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Two matching same-host A40 or RTX A6000 48GB GPUs, TP1."
+        }
+      ],
+      "reading": "'Matching' is read as the same model name on every GPU.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.gpu_model_allowed",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "GPU model is one of the named 48GB cards",
+      "comparator": "name_contains_any",
+      "value": [
+        "A40",
+        "RTX A6000"
+      ],
+      "unit": "model name",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Two matching same-host A40 or RTX A6000 48GB GPUs, TP1."
+        }
+      ],
+      "reading": "Checked on the model name, not on reported MiB: nvidia-smi reports less than 48 GiB usable on these cards, and the documents name the models.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.vllm_version",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Installed vLLM version (local +cuNNN suffix ignored)",
+      "comparator": "==",
+      "value": "0.32.0",
+      "unit": "version",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Candidate vLLM release: v0.32.0, source commit 5df63a7203cdb9328d824a27b682e77c7b9928be."
+        }
+      ],
+      "reading": "A release wheel carries the version, not the commit (env/install.md step 3); the tag-to-commit mapping is in m4-source-audit.md.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.target_revision_frozen",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Target revision is a 40-hex commit and its snapshot is in the cache",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Freeze the target/tokenizer revisions, chat-template hash, and actual resolved draft configuration before downloading weights for experiments."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.draft_revision",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Draft snapshot revision present in the cache",
+      "comparator": "==",
+      "value": "08610ffa01dd9f16731fe8f627b85905b6aa51c4",
+      "unit": "git commit",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Target: Qwen/Qwen3-8B; draft: RedHatAI/Qwen3-8B-speculator.eagle3, inspected draft revision 08610ffa01dd9f16731fe8f627b85905b6aa51c4."
+        }
+      ],
+      "reading": "The cached snapshot directory name of the draft repository, and that snapshot must hold a non-empty config.json and at least one non-empty *.safetensors file (an interrupted download leaves the directory behind).",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.vllm_commit",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Installed vLLM commit matches the pinned commit",
+      "comparator": "==",
+      "value": "5df63a7203cdb9328d824a27b682e77c7b9928be",
+      "unit": "git commit",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Candidate vLLM release: v0.32.0, source commit 5df63a7203cdb9328d824a27b682e77c7b9928be."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Inspected revisions and candidate pin",
+          "quote": "A release tag alone is not a complete environment pin."
+        }
+      ],
+      "reading": "vllm_pin_check.txt installed_commit (env/collect_manifest.sh: commit_id in the installed vllm/_version.py, a +g<sha> version suffix, or the head of VLLM_SOURCE_DIR) must be a prefix of at least 7 hex digits of the pinned commit (a leading 'g' is allowed). No recorded commit is not evaluable, so the gate cannot pass: stop and ask.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.chat_template_hash_recorded",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Chat-template hash recorded for the frozen target revision",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Freeze the target/tokenizer revisions, chat-template hash, and actual resolved draft configuration before downloading weights for experiments."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.image_digest_recorded",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Container image digest (repo@sha256:...) recorded",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record. A wheel install without a container leaves this not_evaluable; say so in the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.mooncake_import_ok",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "mooncake.engine imports and exactly one Mooncake package version is recorded",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "No two-GPU transport path on the rental topology, unresolvable CUDA/Mooncake ABI mismatch, missing draft registrations, or incompatible target/draft transfer layout: stop load sweeps and retain logs/configuration as the failed gate."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.cuda_devices_visible",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "CUDA devices visible to PyTorch",
+      "comparator": "==",
+      "value": 2,
+      "unit": "devices",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Two matching GPUs; target and draft load; selected backend operates"
+        }
+      ],
+      "reading": "torch.cuda.device_count() in the pinned environment.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.peer_access_recorded",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Peer-access support recorded for both devices",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.topology_recorded",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "GPU topology, PCIe placement and CPU/NUMA probes ran",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Complete versions/topology/configuration manifest; memory headroom"
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.driver_cuda_torch_recorded",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Driver, CUDA build and PyTorch version recorded",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.attention_backend_recorded",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Attention backend read back from every launched worker",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record. The log lines searched are expectations from the pinned source; a line that is not seen makes the criterion not_evaluable, not failed.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.memory_headroom_recorded",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "KV-cache memory read back from a worker that has target and draft loaded",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Complete versions/topology/configuration manifest; memory headroom"
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.target_loads",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Target-only (M1) smoke requests that did not finish with valid output",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Two matching GPUs; target and draft load; selected backend operates"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Measurement contract",
+          "quote": "Treat zero-token completions as invalid."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.draft_loads",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Target+draft (M3) smoke requests without valid output or without per-request speculative metrics",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Two matching GPUs; target and draft load; selected backend operates"
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.frozen.both_gpus_operate",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Distinct physical GPUs (nvidia-smi UUIDs) behind M3 smokes that all succeeded",
+      "comparator": "==",
+      "value": 2,
+      "unit": "GPUs",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Two matching GPUs; target and draft load; selected backend operates"
+        }
+      ],
+      "reading": "One replica per GPU; each must answer. Counted as distinct GPU UUIDs: smoke endpoint port -> the M3 worker launched with that --port -> its CUDA_VISIBLE_DEVICES -> gpu_query_uuid. Two smokes against one GPU count once.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "A.manual.drafter_attention_backend",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Attention backend of the drafter",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        }
+      ],
+      "reading": "No native log line that names the drafter's backend separately was identified at the pin (launch/README.md). Read the worker log.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "A.manual.mooncake_build_options",
+      "gates": [
+        "A"
+      ],
+      "status": "frozen",
+      "title": "Mooncake build options",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        }
+      ],
+      "reading": "Not visible from the pinned vLLM source (env/install.md).",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "CFG.frozen.model_runner_v2",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Model Runner V2 configured and read back from every worker",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        }
+      ],
+      "reading": "RUNNER_GENERATION must be default or v2, no worker may be launched with VLLM_USE_V2_MODEL_RUNNER=0, and every worker read-back must show 'Using V2 Model Runner' (vllm/v1/worker/gpu_worker.py:517-518). Reason: the trace patch emits draft_step from the V2 speculator only, so the draft forward counts required at Gates B and D cannot exist under V1. V1 configured or the line missing on any worker is a failure; an undecided TODO is not evaluable.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "CFG.frozen.launch_values",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Problems in this gate's worker command lines against the frozen values",
+      "comparator": "==",
+      "value": 0,
+      "unit": "problems",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Pin target/KV dtypes, cache budgets, block sizes, compilation mode, and prefix-cache policy across applicable cells."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Target: Qwen/Qwen3-8B; draft: RedHatAI/Qwen3-8B-speculator.eagle3, inspected draft revision 08610ffa01dd9f16731fe8f627b85905b6aa51c4."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Start M4 with the same drafter on both workers and K=3 on both."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Use P K=3/D K=3 with the same draft on both sides."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Start with cold unique prefixes; disable cross-request prefix reuse consistently."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 5",
+          "quote": "With one isolated request, make transport fail in a controlled way and confirm the logs/counters identify the failure or local recomputation; a silent successful fallback must not be scored as successful state reuse."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Begin at 8K context. Qualify 16K after the first memory and correctness checks."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Use a backend supported on the rented Ampere devices and freeze it explicitly."
+        }
+      ],
+      "reading": "Every worker argv of the gate (manifest runs/*/<name>.argv.txt): the launch configurations are exactly the gate's (A: M1, M3; B: M1, M3; C: M2; D: M4); --max-model-len equals W.frozen.context_cap; --no-enable-prefix-caching present and --enable-prefix-caching absent; --revision and --tokenizer-revision equal TARGET_REVISION and are 40-hex; --dtype and --attention-backend equal common.env; M3/M4 carry --speculative-config with the expected draft model, revision A.frozen.draft_revision and num_speculative_tokens D.frozen.k, M1/M2 carry none; P and D of M4 carry the identical speculative config; the P/D decode worker is kv_consumer with kv_load_failure_policy 'fail', the prefill worker kv_producer; cache budget, batch limits, memory fraction, block size, compilation, dtype, backend and chunking flags are identical across the gate's workers and, from Gate C on, equal to those recorded in the earlier verdicts (a change is a stop condition). Reading needing confirmation: the frozen documents list what to pin, not these flag names.",
+      "evaluated_by": "check_gate.py",
+      "expected": {
+        "draft_model": "RedHatAI/Qwen3-8B-speculator.eagle3",
+        "kv_load_failure_policy": "fail"
+      }
+    },
+    {
+      "id": "CFG.frozen.common_env_frozen",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Problems in the identity of launch/common.env across runs and gates",
+      "comparator": "==",
+      "value": 0,
+      "unit": "problems",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Pin target/KV dtypes, cache budgets, block sizes, compilation mode, and prefix-cache policy across applicable cells."
+        }
+      ],
+      "reading": "Every run directory of the gate records the manifest's common.env (snapshot sha256 and deployment.txt common_env_sha256). Gate B: every key equals Gate A's except PROXY_SCRIPT, MOONCAKE_PROTOCOLS_ACKNOWLEDGED, MOONCAKE_FORCE_TCP and PD_HOST_IP, which are set once after the Gate A check (gates/RUNBOOK.md). Gate C: byte-identical to Gate B's (sha256). Gate D: byte-identical to Gate B's and Gate C's.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "CFG.frozen.prior_gates_and_references",
+      "gates": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Problems with the earlier gates' verdicts and the reference evidence taken from them",
+      "comparator": "==",
+      "value": 0,
+      "unit": "problems",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Establish ordinary P/D as the control before debugging M4."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "An ordinary P/D transfer failure should be resolved before adding EAGLE."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Compare with M3 under the identical tokenized workload."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 6",
+          "quote": "Compare M4 acceptance metrics with the local M3 reference over the same real-text requests and output policy."
+        }
+      ],
+      "reading": "Gate B needs Gate A's verdict, Gate C Gate B's, Gate D Gate B's and Gate C's (--gate-*-verdict): each must be that gate's, with frozen.verdict 'pass' and the canonical thresholds sha256. The reference files supplied now must be the files those verdicts judged (sha256): Gate C's --m1-records is Gate B's m1_records; Gate D's --m3-records is Gate B's m3_records and --m2-records Gate C's m2_records; the prompts file is the same; Gate C's verdict names the Gate B verdict supplied to Gate D. A verdict 'pass' of an earlier gate is still only a pass candidate until the user accepts it.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "CFG.frozen.records_provenance",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Problems tying each client run to the cell it is supplied for",
+      "comparator": "==",
+      "value": 0,
+      "unit": "problems",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M1 and M3, identical real prompts; small greedy diagnostics and normal native speculative sampling"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 6",
+          "quote": "Compare M4 acceptance metrics with the local M3 reference over the same real-text requests and output policy."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Compare with M3 under the identical tokenized workload."
+        }
+      ],
+      "reading": "No file is supplied in two roles (sha256); target-only runs (M1, M2) carry no per-request speculative metrics; speculative runs (M3, M4) carry them on every success; each run of this gate went to an endpoint of this gate's launch records (M1/M3: a worker --port of that configuration; M2/M4: the proxy --port; the failure control: the decode worker port). Reference runs of earlier gates are tied by CFG.frozen.prior_gates_and_references instead.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "OUT.frozen.no_degenerate_output",
+      "gates": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Successful records with degenerate output",
+      "comparator": "==",
+      "value": 0,
+      "unit": "records",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "Persistent correctness mismatch, NaNs, stale state, or request-lifecycle leaks: exclude the affected path from performance comparison."
+        }
+      ],
+      "reading": "A successful record counts when its output is one token id repeated over at least min_output_tokens tokens, or when any number in it (logprobs, speculative metrics) is NaN or infinite. Applies to every client run of the gate, Gate A smokes included. Reading needing confirmation: the documents ask for finite outputs and stop on NaNs without defining degenerate text; min_output_tokens is a reading.",
+      "evaluated_by": "check_gate.py",
+      "parameters": {
+        "min_output_tokens": 8
+      }
+    },
+    {
+      "id": "W.frozen.max_output_tokens",
+      "gates": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Largest max_tokens requested",
+      "comparator": "<=",
+      "value": 128,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M2 with unique 512-, 2K-, and 7K-token inputs after template rendering; at most 128 output tokens within the 8K total context cap; no shared prefix"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Cover short prompts and inputs up to 7K tokens after template rendering, with at most 128 output tokens under an 8K total context limit; use concurrency 1 then 4."
+        }
+      ],
+      "reading": "Read from every client record.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "W.frozen.context_cap",
+      "gates": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Largest prompt_tokens + max_tokens",
+      "comparator": "<=",
+      "value": 8192,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M2 with unique 512-, 2K-, and 7K-token inputs after template rendering; at most 128 output tokens within the 8K total context cap; no shared prefix"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Cover short prompts and inputs up to 7K tokens after template rendering, with at most 128 output tokens under an 8K total context limit; use concurrency 1 then 4."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Begin at 8K context."
+        }
+      ],
+      "reading": "The documents say '8K'. 8192 is the encoding used by launch/common.env (MAX_MODEL_LEN); confirm it. 8K is encoded as 8192 tokens (launch/common.env MAX_MODEL_LEN); the user must confirm the encoding.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "W.frozen.length_classes",
+      "gates": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Prompt target lengths covered",
+      "comparator": "superset_of",
+      "value": [
+        512,
+        2048,
+        7000
+      ],
+      "unit": "tokens after template rendering",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M2 with unique 512-, 2K-, and 7K-token inputs after template rendering; at most 128 output tokens within the 8K total context cap; no shared prefix"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Cover short prompts and inputs up to 7K tokens after template rendering, with at most 128 output tokens under an 8K total context limit; use concurrency 1 then 4."
+        }
+      ],
+      "reading": "The documents say '512-, 2K-, and 7K-token'. 2048 and 7000 are the encodings used in pilot_client/README.md, not numbers stated in the frozen documents; the user must confirm them. Read from the prompts file (target_tokens of the prompts actually sent).",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "W.frozen.unique_prompts",
+      "gates": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Prompts sent more than once, or sharing token IDs with another prompt",
+      "comparator": "==",
+      "value": 0,
+      "unit": "prompts",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M2 with unique 512-, 2K-, and 7K-token inputs after template rendering; at most 128 output tokens within the 8K total context cap; no shared prefix"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Start with cold unique prefixes; disable cross-request prefix reuse consistently."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "W.frozen.no_shared_prefix",
+      "gates": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Longest common token prefix between two prompts beyond the chat-template prefix",
+      "comparator": "<=",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M2 with unique 512-, 2K-, and 7K-token inputs after template rendering; at most 128 output tokens within the 8K total context cap; no shared prefix"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Cold/no-shared-prefix is the core workload."
+        }
+      ],
+      "reading": "max_pairwise_lcp - template_prefix_len from the prompts manifest. The template prefix itself is shared by construction.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "W.frozen.thinking_disabled",
+      "gates": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "enable_thinking in the chat-template kwargs used to render the prompts",
+      "comparator": "==",
+      "value": false,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Disable thinking consistently as required by the draft model card."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Run real text with thinking disabled."
+        }
+      ],
+      "reading": "Read from the prompts manifest.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "W.frozen.prompt_tokens_match",
+      "gates": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Successful requests whose server-reported prompt tokens differ from the stored prompt",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Save exact prompt token IDs, greedy outputs, acceptance counts per position, generation lengths, and target/draft forward token counts."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.identical_prompts",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Prompts that are not identical between the M1 and M3 runs",
+      "comparator": "==",
+      "value": 0,
+      "unit": "prompts",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M1 and M3, identical real prompts; small greedy diagnostics and normal native speculative sampling"
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.greedy_diagnostic",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Greedy runs (M1, M3 at concurrency 1 and 4) whose recorded temperature is not 0",
+      "comparator": "==",
+      "value": 0,
+      "unit": "runs",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M1 and M3, identical real prompts; small greedy diagnostics and normal native speculative sampling"
+        }
+      ],
+      "reading": "temperature in the run manifest's request template.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.m1_outputs_finite",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "M1 requests without a valid finite output",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Measurement contract",
+          "quote": "Treat zero-token completions as invalid."
+        }
+      ],
+      "reading": "Valid: status success, 1 <= output tokens <= max_tokens, no token-count mismatch.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.m3_outputs_finite",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "M3 requests without a valid finite output",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Measurement contract",
+          "quote": "Treat zero-token completions as invalid."
+        }
+      ],
+      "reading": "Same rule as M1, over the concurrency-1, concurrency-4 and sampled runs.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.concurrency_1_then_4",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "M3 run concurrencies recorded",
+      "comparator": "superset_of",
+      "value": [
+        1,
+        4
+      ],
+      "unit": "concurrent requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Cover short prompts and inputs up to 7K tokens after template rendering, with at most 128 output tokens under an 8K total context limit; use concurrency 1 then 4."
+        }
+      ],
+      "reading": "From the run manifests.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.k",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Distinct draft lengths K reported per request on M3",
+      "comparator": "==",
+      "value": [
+        3
+      ],
+      "unit": "draft tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Start M4 with the same drafter on both workers and K=3 on both."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Use P K=3/D K=3 with the same draft on both sides."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Compare with M3 under the identical tokenized workload."
+        }
+      ],
+      "reading": "K=3 is stated for M4; M3 is the reference M4 is compared with, so it runs the same K (one variable, NUM_SPECULATIVE_TOKENS).",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.drafts_proposed",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Draft tokens proposed on M3 (sum of per-request counts)",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.drafts_accepted",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Draft tokens accepted on M3 (sum of per-request counts)",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.drafts_rejected",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Proposed minus accepted draft tokens over M3 (greedy c1, c4, sampled)",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Correctness probes must check resumed state, accepted/rejected-prefix handling, cancellation, and block reclamation."
+        }
+      ],
+      "reading": "Rejected prefixes must occur as well as accepted ones (0 < accepted < proposed), otherwise accepted/rejected-prefix handling is not exercised. Minimum numeric reading.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.accepted_counter",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Accepted-token counter delta on the M3 replica over the run",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies. Second, server-side source for the same fact.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.acceptance_per_position_saved",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Draft positions with an accepted-per-position counter",
+      "comparator": "==",
+      "value": 3,
+      "unit": "positions",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Save exact prompt token IDs, greedy outputs, acceptance counts per position, generation lengths, and target/draft forward token counts."
+        }
+      ],
+      "reading": "One series per position 0..K-1.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.token_ids_saved",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Greedy requests without stored output token IDs",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Save exact prompt token IDs, greedy outputs, acceptance counts per position, generation lengths, and target/draft forward token counts."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.sampled_run",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Sampled M3 run present, temperature above 0, with accepted drafts",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M1 and M3, identical real prompts; small greedy diagnostics and normal native speculative sampling"
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record. The sampling parameters are a user decision; none is proposed here.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.m1_m3_greedy_compared",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "M1 and M3 greedy outputs compared request by request",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Greedy outputs provide a diagnostic; floating-point/batching differences must be investigated rather than automatically classified as connector corruption."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record. A mismatch is listed under 'attention' and must be investigated; it is not an automatic failure.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.forward_token_counts_recorded",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "M3 requests without recorded target and draft forward token counts",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 2",
+          "quote": "Save exact prompt token IDs, greedy outputs, acceptance counts per position, generation lengths, and target/draft forward token counts."
+        }
+      ],
+      "reading": "From the trace (sched_step and draft_step). Under Model Runner V1 there is no draft_step and this stays not_evaluable.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.blocks_released",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "Finished M3 requests without a block-release event",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.frozen.kv_usage_returns_to_baseline",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "KV-cache usage after idle minus usage before the run (worst replica)",
+      "comparator": "<=",
+      "value": 0,
+      "unit": "fraction of pool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        }
+      ],
+      "reading": "'Release' is read as: the usage gauge is not above its pre-run value once the server is idle. No time limit is stated in the frozen documents.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "B.manual.no_unaccounted_work",
+      "gates": [
+        "B"
+      ],
+      "status": "frozen",
+      "title": "No unaccounted CPU/GPU work",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Drafts proposed and accepted; finite outputs; cache allocation/release; no unaccounted CPU/GPU work"
+        }
+      ],
+      "reading": "Needs observation of the processes on both GPUs and the CPU during the run; no file in this package records it.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "B.prov.per_iteration_prefill_control",
+      "gates": [
+        "B"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Per-iteration prefill control possible at the pin",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Gate B covers local speculation, records effective M1/M3 scheduling, and confirms whether per-iteration prefill control and per-position probability capture are possible at the pin."
+        }
+      ],
+      "reading": "No tooling in this package answers this; a person records the answer in the Gate B decision record.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "B.prov.per_position_probability_capture",
+      "gates": [
+        "B"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Per-position probability capture possible at the pin",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Gate B covers local speculation, records effective M1/M3 scheduling, and confirms whether per-iteration prefill control and per-position probability capture are possible at the pin."
+        }
+      ],
+      "reading": "No tooling in this package answers this; a person records the answer in the Gate B decision record.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "PD.frozen.trace_integrity",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Trace integrity problems (malformed lines, trace errors, a side with no trace or no registration events)",
+      "comparator": "==",
+      "value": 0,
+      "unit": "problems",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Log registered target and draft layers; record transferred region bytes by layer/group, source-ready and destination-ready events, and scheduled target/draft token counts on D."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target bytes/groups moved, receive completion, D scheduled-token counts and target-prefill kernels"
+        }
+      ],
+      "reading": "Without an intact trace none of the transfer evidence can be trusted.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.protocol_recorded",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Configured Mooncake protocol logged identically by P and D",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 1",
+          "quote": "Record immutable model revisions, image digest, installed package versions, attention backend for target and drafter, runner generation, cache spec/group/layer mapping, GPU topology, accessible interconnect, protocol, memory budgets, and the two-GPU instance quote."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record. This is the configured string only; the effective transport is a manual item.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.layout_compatible",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Layers that are missing on one side or differ in group, dtype, shape or class",
+      "comparator": "==",
+      "value": 0,
+      "unit": "layers",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "No two-GPU transport path on the rental topology, unresolvable CUDA/Mooncake ABI mismatch, missing draft registrations, or incompatible target/draft transfer layout: stop load sweeps and retain logs/configuration as the failed gate."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.join_complete",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Successful client requests with no trace record",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "For each request, collect transfer ID, logical prompt tokens, cached target/draft blocks, transferred bytes by group, receive completion, D-side target tokens scheduled, draft preparation tokens/time, verification time, accepted tokens, and terminal status."
+        }
+      ],
+      "reading": "Join key: chunk id 'cmpl-<uuid>' or 'chatcmpl-<uuid>' -> transfer id 'xfer-<uuid>' (interface/mooncake-pd.md 3.3-3.4).",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.prompt_tokens_consistent",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests whose prompt length differs between client, P and D",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "For each request, collect transfer ID, logical prompt tokens, cached target/draft blocks, transferred bytes by group, receive completion, D-side target tokens scheduled, draft preparation tokens/time, verification time, accepted tokens, and terminal status."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Compare with M3 under the identical tokenized workload."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.bytes_moved",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests with no transfer plan, zero bytes, or bytes that disagree with the per-region sum",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target bytes/groups moved, receive completion, D scheduled-token counts and target-prefill kernels"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "Verify actual bytes and external cache hits, normal D boundary resumption, output correctness, and cleanup."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.block_counts_equal",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests whose source and destination block counts differ",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Cold/no-shared-prefix is the core workload."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied. Both pairs must agree: the kernel block counts in P's transfer plan, and the logical counts from P's src_ready and D's recv_done. If P holds more blocks than D asks for, P sends its last blocks ('Partial prefix cache hit', vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py:1821-1823). With cold unique prompts and prefix caching off there is no such hit, so a difference is treated as a failure to investigate.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.target_bytes_ledger",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests whose transferred target bytes differ from blocks requested by D x registered page bytes",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target bytes/groups moved, receive completion, D scheduled-token counts and target-prefill kernels"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Successful generation and nonzero transfer bytes alone do not prove all state was reused."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Log registered target and draft layers; record transferred region bytes by layer/group, source-ready and destination-ready events, and scheduled target/draft token counts on D."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied. Expected bytes: for each target layer registered on D, the destination block count of the layer's transfer group times the layer's page bytes. Measured bytes: P's transfer plan, attributed to target layers.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.receive_complete",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests without a source-ready event, without a completed receive, or with a failed transfer",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target bytes/groups moved, receive completion, D scheduled-token counts and target-prefill kernels"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Log registered target and draft layers; record transferred region bytes by layer/group, source-ready and destination-ready events, and scheduled target/draft token counts on D."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.external_tokens_reported",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests where D was not told the whole prompt is externally available",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "Verify actual bytes and external cache hits, normal D boundary resumption, output correctness, and cleanup."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "For each request, collect transfer ID, logical prompt tokens, cached target/draft blocks, transferred bytes by group, receive completion, D-side target tokens scheduled, draft preparation tokens/time, verification time, accepted tokens, and terminal status."
+        }
+      ],
+      "reading": "ext_tokens at D's first admission equals the prompt length.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.external_hits_counter",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "External prefix-cache hit counter delta on D over the run",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "Verify actual bytes and external cache hits, normal D boundary resumption, output correctness, and cleanup."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies. Counted at admission, so it shows that D asked, not that the load succeeded (instrumentation/README.md section 2).",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.no_recompute_after_claimed_import",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests where D recomputed prompt tokens although the import was reported as successful",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "Successful-transfer claims accompanied by full-prompt target recomputation on D: mark M4 as fallback/recompute behavior, not isolated decode, until explained."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Traced dataflow, 3. Normal decoder resumption recomputes one boundary token",
+          "quote": "An O(1)-token target resumption plus draft update is expected. An O(prompt-length) target forward on D after a claimed successful import indicates a fallback, failed reuse, or unaccounted runtime behavior that must be diagnosed."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Successful generation and nonzero transfer bytes alone do not prove all state was reused."
+        }
+      ],
+      "reading": "Counted over every request in the trace except declared failure-control requests, whether or not a client record joins it.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.boundary_resume",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Requests whose decode-side resume is not the one-token boundary step",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Traced dataflow, 3. Normal decoder resumption recomputes one boundary token",
+          "quote": "After successful async reception, the scheduler changes a complete-prompt hit to num_tokens - 1 so it can sample the next token"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Traced dataflow, 3. Normal decoder resumption recomputes one boundary token",
+          "quote": "An O(1)-token target resumption plus draft update is expected. An O(prompt-length) target forward on D after a claimed successful import indicates a fallback, failed reuse, or unaccounted runtime behavior that must be diagnosed."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "Verify actual bytes and external cache hits, normal D boundary resumption, output correctness, and cleanup."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Inspect the first two iterations after import."
+        }
+      ],
+      "reading": "parse_trace.py 'resume' must be 'boundary_only' (first step after import: computed_before = prompt - 1 and one new target token; second step: computed_before >= prompt and one new target token); in addition decode.import.replay_tokens must be 0 and each of the first two D steps must schedule exactly one new target token. Reading needing confirmation: at the pin prefix_replay_tokens is 0 for every spec except the sliding-window MLA spec (vllm/v1/kv_cache_interface.py:200-203, :972-974), so any replay on this full-attention target is treated as critical.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.blocks_freed",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Finished or cancelled requests without a block-release event on P or on D",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Correctness probes must check resumed state, accepted/rejected-prefix handling, cancellation, and block reclamation."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "Verify actual bytes and external cache hits, normal D boundary resumption, output correctness, and cleanup."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "Persistent correctness mismatch, NaNs, stale state, or request-lifecycle leaks: exclude the affected path from performance comparison."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.frozen.kv_usage_returns_to_baseline",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "KV-cache usage after idle minus usage before the run (worst of P and D)",
+      "comparator": "<=",
+      "value": 0,
+      "unit": "fraction of pool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Correctness probes must check resumed state, accepted/rejected-prefix handling, cancellation, and block reclamation."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "Verify actual bytes and external cache hits, normal D boundary resumption, output correctness, and cleanup."
+        }
+      ],
+      "reading": "'Cleanup' and 'block reclamation' are read as: the usage gauge is not above its pre-run value once the worker is idle. No time limit is stated in the frozen documents.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "PD.manual.effective_transport",
+      "gates": [
+        "C",
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Selected and effective transport",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Candidate environment and pinning",
+          "quote": "Record the actual GPU identities, PCIe/NVLink topology, peer-access support, CPU/NUMA placement, driver, CUDA, PyTorch, attention backend, container digest, vLLM source revision, Mooncake version/build options, and selected/effective transport."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "No two-GPU transport path on the rental topology, unresolvable CUDA/Mooncake ABI mismatch, missing draft registrations, or incompatible target/draft transfer layout: stop load sweeps and retain logs/configuration as the failed gate."
+        }
+      ],
+      "reading": "NOT FOUND AT PIN: vLLM logs only the configured protocol string; Mooncake's own log format is unknown. Read the worker logs by eye and say what was seen.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "C.frozen.m2_has_no_draft",
+      "gates": [
+        "C"
+      ],
+      "status": "frozen",
+      "title": "Draft layers registered, plus requests that moved draft bytes, in the ordinary P/D control",
+      "comparator": "==",
+      "value": 0,
+      "unit": "layers + requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Establish ordinary P/D as the control before debugging M4."
+        }
+      ],
+      "reading": "M2 runs without a drafter; any draft layer means the wrong configuration was launched.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "C.frozen.outputs_finite",
+      "gates": [
+        "C"
+      ],
+      "status": "frozen",
+      "title": "M2 requests without a valid finite output",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "Verify actual bytes and external cache hits, normal D boundary resumption, output correctness, and cleanup."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Measurement contract",
+          "quote": "Treat zero-token completions as invalid."
+        }
+      ],
+      "reading": "Same rule as Gate B.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "C.frozen.output_compared_with_m1",
+      "gates": [
+        "C"
+      ],
+      "status": "frozen",
+      "title": "M2 greedy outputs compared with M1 on the same prompts",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 3",
+          "quote": "Verify actual bytes and external cache hits, normal D boundary resumption, output correctness, and cleanup."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Greedy outputs provide a diagnostic; floating-point/batching differences must be investigated rather than automatically classified as connector corruption."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record. A mismatch is listed under 'attention' and must be investigated; it is not an automatic failure.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "C.manual.target_prefill_kernels",
+      "gates": [
+        "C"
+      ],
+      "status": "frozen",
+      "title": "Target-prefill kernels on D",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target bytes/groups moved, receive completion, D scheduled-token counts and target-prefill kernels"
+        }
+      ],
+      "reading": "Not covered by logging (instrumentation/README.md item 16); needs a profiler run. The trace shows token counts, not kernels.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "D.frozen.outputs_finite",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "M4 requests (sequential, concurrent, after-cancel) without a valid finite output",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M4 on the same prompt set, then a small concurrent batch and a cancellation/reuse case"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "Measurement contract",
+          "quote": "Treat zero-token completions as invalid."
+        }
+      ],
+      "reading": "Same rule as Gate B.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.same_prompts_as_m3",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Prompts that are not identical between the M4 run and the M3 reference",
+      "comparator": "==",
+      "value": 0,
+      "unit": "prompts",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Compare with M3 under the identical tokenized workload."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 6",
+          "quote": "Compare M4 acceptance metrics with the local M3 reference over the same real-text requests and output policy."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.same_prompts_as_m2",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Prompts that are not identical between the M4 run and the Gate C (M2) run",
+      "comparator": "==",
+      "value": 0,
+      "unit": "prompts",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M4 on the same prompt set, then a small concurrent batch and a cancellation/reuse case"
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.k",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Distinct draft lengths K observed on P and on D",
+      "comparator": "==",
+      "value": [
+        3
+      ],
+      "unit": "draft tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Start M4 with the same drafter on both workers and K=3 on both."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Use P K=3/D K=3 with the same draft on both sides."
+        }
+      ],
+      "reading": "P: draft_step.k in the trace. D: draft_step.k and the per-request num_spec_tokens.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.layer_classes_known",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Registered layers that cannot be classified as target or draft",
+      "comparator": "==",
+      "value": 0,
+      "unit": "layers",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Log registered target and draft layers; record transferred region bytes by layer/group, source-ready and destination-ready events, and scheduled target/draft token counts on D."
+        }
+      ],
+      "reading": "Under Model Runner V1 the draft flag is unusable; rerun parse_trace.py with --target-layers N.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.draft_layers_registered_p",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Draft layers registered on P",
+      "comparator": ">=",
+      "value": 1,
+      "unit": "layers",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "No two-GPU transport path on the rental topology, unresolvable CUDA/Mooncake ABI mismatch, missing draft registrations, or incompatible target/draft transfer layout: stop load sweeps and retain logs/configuration as the failed gate."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Log registered target and draft layers; record transferred region bytes by layer/group, source-ready and destination-ready events, and scheduled target/draft token counts on D."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.draft_layers_registered_d",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Draft layers registered on D",
+      "comparator": ">=",
+      "value": 1,
+      "unit": "layers",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Stop and fallback criteria",
+          "quote": "No two-GPU transport path on the rental topology, unresolvable CUDA/Mooncake ABI mismatch, missing draft registrations, or incompatible target/draft transfer layout: stop load sweeps and retain logs/configuration as the failed gate."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Log registered target and draft layers; record transferred region bytes by layer/group, source-ready and destination-ready events, and scheduled target/draft token counts on D."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.draft_bytes_ledger",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests whose transferred draft bytes are zero or differ from blocks requested by D x registered draft page bytes",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Successful generation and nonzero transfer bytes alone do not prove all state was reused."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Log registered target and draft layers; record transferred region bytes by layer/group, source-ready and destination-ready events, and scheduled target/draft token counts on D."
+        }
+      ],
+      "reading": "Exact equality. The frozen documents state no tolerance, so none is applied. Same construction as the target ledger, over the draft layers registered on D.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.d_draft_step_recorded",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests with no draft step recorded on D",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Log registered target and draft layers; record transferred region bytes by layer/group, source-ready and destination-ready events, and scheduled target/draft token counts on D."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.d_draft_not_full_prompt",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Requests whose first draft pass on D covers the whole prompt",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Qualify M4 only after distinguishing transferred state, expected boundary-token work, draft preparation, and full prompt recomputation."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Traced dataflow, 3. Normal decoder resumption recomputes one boundary token",
+          "quote": "An O(1)-token target resumption plus draft update is expected. An O(prompt-length) target forward on D after a claimed successful import indicates a fallback, failed reuse, or unaccounted runtime behavior that must be diagnosed."
+        }
+      ],
+      "reading": "A draft pass over at least prompt-length tokens is full prompt recomputation by the drafter. draft_pass_tokens is the batch row length at the drafter's entry point, not a count inside the draft model.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.d_first_draft_passes_bounded",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Largest of the first two D draft passes after import",
+      "comparator": "<=",
+      "value": 4,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Traced dataflow, 3. Normal decoder resumption recomputes one boundary token",
+          "quote": "An O(1)-token target resumption plus draft update is expected. An O(prompt-length) target forward on D after a claimed successful import indicates a fallback, failed reuse, or unaccounted runtime behavior that must be diagnosed."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Inspect the first two iterations after import."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 4",
+          "quote": "Use P K=3/D K=3 with the same draft on both sides."
+        }
+      ],
+      "reading": "1 + K with K = 3: the first D steps verify the boundary token and at most K draft tokens, so a draft pass longer than 1 + K is draft re-preparation beyond the expected 'draft update'. Reading needing confirmation; the padded-first-step behaviour is untested until GPU (instrumentation/README.md).",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.drafts_proposed",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Draft tokens proposed on D (sum of per-request counts)",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.drafts_accepted",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Draft tokens accepted on D (sum of per-request counts)",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 6",
+          "quote": "Investigate systematic acceptance loss even when target outputs look correct."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.drafts_rejected",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Proposed minus accepted draft tokens over M4 (sequential and concurrent)",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Correctness probes must check resumed state, accepted/rejected-prefix handling, cancellation, and block reclamation."
+        }
+      ],
+      "reading": "Rejected prefixes must occur as well as accepted ones (0 < accepted < proposed). Minimum numeric reading.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.accepted_counter",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Accepted-token counter delta on D over the run",
+      "comparator": ">",
+      "value": 0,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Target and draft layer/group mappings, bytes, source/destination block counts, cache readiness, accepted drafts, actual D-side preparation"
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 5",
+          "quote": "With one isolated request, make transport fail in a controlled way and confirm the logs/counters identify the failure or local recomputation; a silent successful fallback must not be scored as successful state reuse."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies. Second, server-side source for the same fact.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.acceptance_compared_with_m3",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "M4 acceptance computed next to M3 on the same requests, overall and per length class",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 6",
+          "quote": "Compare M4 acceptance metrics with the local M3 reference over the same real-text requests and output policy."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 6",
+          "quote": "Investigate systematic acceptance loss even when target outputs look correct."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete. Both acceptance rates and their relative difference are always written under 'attention': whether a difference is a systematic acceptance loss is a user decision (gates/RUNBOOK.md S5). The unadopted revision proposes a tolerance (D.prov.acceptance_*).",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.greedy_compared_with_m3",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "M4 greedy outputs compared with M3 on the same prompts",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Greedy outputs provide a diagnostic; floating-point/batching differences must be investigated rather than automatically classified as connector corruption."
+        },
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 6",
+          "quote": "Compare M4 acceptance metrics with the local M3 reference over the same real-text requests and output policy."
+        }
+      ],
+      "reading": "The frozen documents ask for this evidence and state no threshold. The check passes when the evidence is present and complete; the measured value is reported for the decision record. A mismatch is listed under 'attention' and must be investigated; it is not an automatic failure.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.concurrent_batch",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Problems in the concurrent batch (concurrency below 2, a request without valid output, or without boundary-only state reuse)",
+      "comparator": "==",
+      "value": 0,
+      "unit": "problems",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M4 on the same prompt set, then a small concurrent batch and a cancellation/reuse case"
+        }
+      ],
+      "reading": "'Small concurrent batch' has no size in the frozen documents; concurrency >= 2 is the minimum reading.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.cancel_reuse",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Problems in the cancellation/reuse case (no cancelled request, a cancelled request whose blocks were not released, or a re-sent request without valid output and boundary-only reuse)",
+      "comparator": "==",
+      "value": 0,
+      "unit": "problems",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M4 on the same prompt set, then a small concurrent batch and a cancellation/reuse case"
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Correctness probes must check resumed state, accepted/rejected-prefix handling, cancellation, and block reclamation."
+        }
+      ],
+      "reading": "Minimum numeric reading of the quoted text: the documents state the requirement without a number, so the check is the weakest numeric form that the text implies. The re-sent outputs are also compared with the M4 sequential outputs (D.frozen.cancel_resend_matches_sequential).",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.cancel_resend_matches_sequential",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen reading - needs user confirmation",
+      "title": "Re-sent requests after cancellation whose greedy output differs from the M4 sequential output",
+      "comparator": "==",
+      "value": 0,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Correctness probes must check resumed state, accepted/rejected-prefix handling, cancellation, and block reclamation."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "M4 on the same prompt set, then a small concurrent batch and a cancellation/reuse case"
+        }
+      ],
+      "reading": "Every after_cancel success of the cancel run is compared, token ids (else text), with the M4 sequential record of the same prompt; a missing or different output counts. Stale state after cancellation shows up here. Reading needing confirmation: pilot-plan.md says floating-point/batching differences 'must be investigated', and the re-sent requests run one at a time like the sequential run.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.frozen.failure_control_identified",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Deliberate failure control: the failure is identified and is not scored as state reuse",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 5",
+          "quote": "With one isolated request, make transport fail in a controlled way and confirm the logs/counters identify the failure or local recomputation; a silent successful fallback must not be scored as successful state reuse."
+        }
+      ],
+      "reading": "The declared control request must exist in the trace, must carry a failure flag, must not have state_reuse_ok, and D must have released its blocks (decode free event). Its client record (--failure-control-records) must show a failed request (any status except success and cancelled_by_client). The control runs before the final scrapes, so the reclamation check covers it.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.manual.draft_prep_and_verification_time",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Draft preparation time and verification time on D",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "For each request, collect transfer ID, logical prompt tokens, cached target/draft blocks, transferred bytes by group, receive completion, D-side target tokens scheduled, draft preparation tokens/time, verification time, accepted tokens, and terminal status."
+        }
+      ],
+      "reading": "Not covered by logging (instrumentation/README.md item 15); needs a profiler run.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "D.manual.draft_kv_content",
+      "gates": [
+        "D"
+      ],
+      "status": "frozen",
+      "title": "Transferred draft KV has the right content",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Execution-2026-10-30/m4-source-audit.md",
+          "section": "Minimal GPU qualification gate, item 6",
+          "quote": "Investigate systematic acceptance loss even when target outputs look correct."
+        },
+        {
+          "file": "Execution-2026-10-30/pilot-plan.md",
+          "section": "First two development days: integration gates",
+          "quote": "Correctness probes must check resumed state, accepted/rejected-prefix handling, cancellation, and block reclamation."
+        }
+      ],
+      "reading": "A clean trace does not show content correctness; the acceptance comparison with M3 is the available evidence. Read D.frozen.acceptance_compared_with_m3 and decide.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "D.prov.probes_prompts",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Unique prompts in the sequential M4 run",
+      "comparator": "==",
+      "value": 30,
+      "unit": "prompts",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Workload probes. 30 unique prompts (10 each at 512, 2K and 7K tokens), then 8 concurrent requests for 3 rounds, then 20 cancellations spread around the transfer."
+        }
+      ],
+      "reading": "As written.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.probes_prompts_per_class",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Smallest number of prompts in any of the three length classes",
+      "comparator": "==",
+      "value": 10,
+      "unit": "prompts",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Workload probes. 30 unique prompts (10 each at 512, 2K and 7K tokens), then 8 concurrent requests for 3 rounds, then 20 cancellations spread around the transfer."
+        }
+      ],
+      "reading": "As written.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.probes_concurrency",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Concurrency of the concurrent batch",
+      "comparator": "==",
+      "value": 8,
+      "unit": "concurrent requests",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Workload probes. 30 unique prompts (10 each at 512, 2K and 7K tokens), then 8 concurrent requests for 3 rounds, then 20 cancellations spread around the transfer."
+        }
+      ],
+      "reading": "As written.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.probes_rounds",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Rounds of the concurrent batch (requests / concurrency)",
+      "comparator": "==",
+      "value": 3,
+      "unit": "rounds",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Workload probes. 30 unique prompts (10 each at 512, 2K and 7K tokens), then 8 concurrent requests for 3 rounds, then 20 cancellations spread around the transfer."
+        }
+      ],
+      "reading": "As written.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.probes_cancellations",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Cancelled requests",
+      "comparator": "==",
+      "value": 20,
+      "unit": "requests",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Workload probes. 30 unique prompts (10 each at 512, 2K and 7K tokens), then 8 concurrent requests for 3 rounds, then 20 cancellations spread around the transfer."
+        }
+      ],
+      "reading": "As written. 'Spread around the transfer' cannot be produced by pilot_client cancel-test, which cancels after content events.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.target_reuse_fraction",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Fraction of requests with at most 1 D-side target prefill token",
+      "comparator": ">=",
+      "value": 0.99,
+      "unit": "fraction",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "At most 1 D-side target prefill token in at least 99% of requests"
+        }
+      ],
+      "reading": "D-side target prefill tokens = prompt tokens - computed tokens before D's first step.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.target_reuse_max_tokens",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Per-request limit used by D.prov.target_reuse_fraction",
+      "comparator": "<=",
+      "value": 1,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "At most 1 D-side target prefill token in at least 99% of requests"
+        }
+      ],
+      "reading": "Parameter of the fraction above; not reported as its own verdict.",
+      "evaluated_by": "parameter"
+    },
+    {
+      "id": "D.prov.draft_reuse_max_tokens",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Largest D-side draft preparation token count",
+      "comparator": "<=",
+      "value": 16,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "At most 16 D-side draft preparation tokens; full recomputation fails"
+        }
+      ],
+      "reading": "draft_pass_tokens of D's first draft step.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.residual_median",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Median D-side residual work as a share of P-side prefill time",
+      "comparator": "<=",
+      "value": 0.05,
+      "unit": "fraction",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Median at most 5%, p95 at most 10% of P-side prefill time"
+        }
+      ],
+      "reading": "No duration of D's boundary step is recorded by this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.residual_p95",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "p95 D-side residual work as a share of P-side prefill time",
+      "comparator": "<=",
+      "value": 0.1,
+      "unit": "fraction",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Median at most 5%, p95 at most 10% of P-side prefill time"
+        }
+      ],
+      "reading": "No duration of D's boundary step is recorded by this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.bytes_within_one_block_fraction",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Fraction of requests whose target and draft bytes are within one block of the ledger",
+      "comparator": ">=",
+      "value": 0.95,
+      "unit": "fraction",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Target and draft bytes match ledger within one block for at least 95% of requests"
+        }
+      ],
+      "reading": "One block = one page of every layer of the class.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.acceptance_rel_err_overall",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Relative error of M4 acceptance against M3, all requests",
+      "comparator": "<=",
+      "value": 0.1,
+      "unit": "relative error",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "K=3 proposed-token acceptance within 10% relative error of M3 on the same prompts, overall and in each length group"
+        }
+      ],
+      "reading": "abs(rate_M4 - rate_M3) / rate_M3 with rate = accepted / proposed draft tokens.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.acceptance_rel_err_worst_group",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Largest relative error of M4 acceptance against M3 in a length group",
+      "comparator": "<=",
+      "value": 0.1,
+      "unit": "relative error",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "K=3 proposed-token acceptance within 10% relative error of M3 on the same prompts, overall and in each length group"
+        }
+      ],
+      "reading": "Same formula per prompt class.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.reclamation_cycles",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Reclamation cycles per worker that returned to baseline within the window",
+      "comparator": ">=",
+      "value": 3,
+      "unit": "cycles",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Free blocks return to baseline within 30 s on both workers across 3 cycles"
+        }
+      ],
+      "reading": "A cycle counts when its post-to-idle snapshot pair spans at most the window and the idle gauge is not above the pre-run baseline.",
+      "evaluated_by": "check_gate.py"
+    },
+    {
+      "id": "D.prov.reclamation_window_s",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Window used by D.prov.reclamation_cycles",
+      "comparator": "<=",
+      "value": 30,
+      "unit": "seconds",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Free blocks return to baseline within 30 s on both workers across 3 cycles"
+        }
+      ],
+      "reading": "Parameter of the criterion above; not reported as its own verdict.",
+      "evaluated_by": "parameter"
+    },
+    {
+      "id": "D.prov.tier1_trajectory_tokens",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 1 trajectory length",
+      "comparator": "==",
+      "value": 16,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Fixed greedy trajectories of 16 tokens on the 30 prompts, with K=3 so that accepted and rejected prefixes occur. Full-vocabulary target distributions are captured in a test build at positions {1,2,4,8,16}. The reference is 6 M1 repeats."
+        }
+      ],
+      "reading": "Needs a test build that captures full-vocabulary target distributions; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier1_reference_repeats",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 1 M1 reference repeats",
+      "comparator": "==",
+      "value": 6,
+      "unit": "repeats",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Fixed greedy trajectories of 16 tokens on the 30 prompts, with K=3 so that accepted and rejected prefixes occur. Full-vocabulary target distributions are captured in a test build at positions {1,2,4,8,16}. The reference is 6 M1 repeats."
+        }
+      ],
+      "reading": "Needs a test build that captures full-vocabulary target distributions; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier1_tv_margin_cap",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 1 margin: every prompt-position TV <= max(2n, 1e-3), capped at",
+      "comparator": "<=",
+      "value": 0.02,
+      "unit": "total variation",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "every prompt-position TV ≤ max(2n, 10⁻³), capped at 0.02"
+        }
+      ],
+      "reading": "n is the p95 TV between M1 repeats. Needs a test build that captures full-vocabulary target distributions; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier1_tv_floor",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 1 margin floor",
+      "comparator": "==",
+      "value": 0.001,
+      "unit": "total variation",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "every prompt-position TV ≤ max(2n, 10⁻³), capped at 0.02"
+        }
+      ],
+      "reading": "Needs a test build that captures full-vocabulary target distributions; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier1_catastrophic",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 1 catastrophic rule: any single TV above",
+      "comparator": ">",
+      "value": 0.02,
+      "unit": "total variation",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "any single value above 0.02 fails, and is reported by length group"
+        }
+      ],
+      "reading": "A value above the threshold fails. Needs a test build that captures full-vocabulary target distributions; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier1_coverage",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 1 coverage: positions after a fully accepted draft, and after a rejected one",
+      "comparator": ">=",
+      "value": 20,
+      "unit": "positions each",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "at least 20 positions must follow a fully accepted draft and at least 20 a rejected one, or forced-history probes are added"
+        }
+      ],
+      "reading": "Needs a test build that captures full-vocabulary target distributions; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier2_samples_per_prompt",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 2 samples per prompt (10 prompts of 512 tokens, 8 output tokens, temperature 0.7)",
+      "comparator": "==",
+      "value": 400,
+      "unit": "samples",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "10 prompts of 512 tokens, 400 samples per prompt, 8 output tokens, temperature 0.7, for M1-A, M1-B and M4."
+        }
+      ],
+      "reading": "No sampling harness or permutation test exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier2_tests_holm",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 2 permutation tests under Holm correction",
+      "comparator": "==",
+      "value": 30,
+      "unit": "tests",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "a permutation test with Holm correction over 30 tests is applied"
+        }
+      ],
+      "reading": "No sampling harness or permutation test exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.sensitivity_noise_detected",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Fault injection: Gaussian noise that must be detected, as a multiple of RMS",
+      "comparator": "==",
+      "value": 0.01,
+      "unit": "x RMS",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Gaussian noise on the last-token block at σ ∈ {10⁻⁴, 10⁻³, 10⁻²}×RMS: 10⁻² must be detected, and the smallest detected σ is reported."
+        }
+      ],
+      "reading": "Fault injection needs a test build; none exists here. 'Do not corrupt shared buffers' in the audit applies to the deliberate failure control of the frozen plan.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.instrumentation_cap_hours",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Engineering hours for state-capture and fault instrumentation",
+      "comparator": "<=",
+      "value": 6,
+      "unit": "engineering hours",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "State-capture and fault instrumentation has a 6 engineering-hour cap."
+        }
+      ],
+      "reading": "Operator-kept.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "D.prov.fallback_integration_hours",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Engineering hours of integration before the fallback applies",
+      "comparator": "<=",
+      "value": 8,
+      "unit": "engineering hours",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "more than 8 engineering hours of integration, more than 100 changed non-instrumentation lines, or any scheduler or protocol semantic change"
+        }
+      ],
+      "reading": "Operator-kept.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "D.prov.fallback_changed_lines",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Changed non-instrumentation lines before the fallback applies",
+      "comparator": "<=",
+      "value": 100,
+      "unit": "lines",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "more than 8 engineering hours of integration, more than 100 changed non-instrumentation lines, or any scheduler or protocol semantic change"
+        }
+      ],
+      "reading": "Operator-kept. The trace patch adds 149 lines, all instrumentation.",
+      "evaluated_by": "manual"
+    },
+    {
+      "id": "D.prov.tier1_positions",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 1 capture positions",
+      "comparator": "==",
+      "value": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "unit": "positions",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Full-vocabulary target distributions are captured in a test build at positions {1,2,4,8,16}."
+        }
+      ],
+      "reading": "Needs a test build that captures full-vocabulary target distributions; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier2_prompts",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 2 prompts",
+      "comparator": "==",
+      "value": 10,
+      "unit": "prompts",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "10 prompts of 512 tokens, 400 samples per prompt, 8 output tokens, temperature 0.7, for M1-A, M1-B and M4."
+        }
+      ],
+      "reading": "Tier 2 is not implemented in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier2_prompt_tokens",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 2 prompt length",
+      "comparator": "==",
+      "value": 512,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "10 prompts of 512 tokens, 400 samples per prompt, 8 output tokens, temperature 0.7, for M1-A, M1-B and M4."
+        }
+      ],
+      "reading": "Tier 2 is not implemented in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier2_output_tokens",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 2 output tokens",
+      "comparator": "==",
+      "value": 8,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "10 prompts of 512 tokens, 400 samples per prompt, 8 output tokens, temperature 0.7, for M1-A, M1-B and M4."
+        }
+      ],
+      "reading": "Tier 2 is not implemented in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier2_temperature",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 2 sampling temperature",
+      "comparator": "==",
+      "value": 0.7,
+      "unit": "temperature",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "10 prompts of 512 tokens, 400 samples per prompt, 8 output tokens, temperature 0.7, for M1-A, M1-B and M4."
+        }
+      ],
+      "reading": "Tier 2 is not implemented in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.tier2_binning_top_k",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Tier 2 binning: the reference's top tokens plus 'other'",
+      "comparator": "==",
+      "value": 20,
+      "unit": "tokens",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Tokens at positions 1, 4 and 8 are binned to the reference's top 20 plus \"other\", then a permutation test with Holm correction over 30 tests is applied."
+        }
+      ],
+      "reading": "Tier 2 is not implemented in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.fault_null_passes",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Fault sensitivity: two independent references pass Tiers 1 and 2",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Null: two independent references pass Tiers 1 and 2."
+        }
+      ],
+      "reading": "Needs a fault-injection test build; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.fault_dropped_block_fails",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Fault sensitivity: a dropped final target block on one layer must fail",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Dropped final target block on one layer: must fail."
+        }
+      ],
+      "reading": "Needs a fault-injection test build; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.fault_swapped_layer_fails",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Fault sensitivity: one layer's KV swapped from another request must fail",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "One layer's KV swapped from another request: must fail."
+        }
+      ],
+      "reading": "Needs a fault-injection test build; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.fault_zeroed_draft_kv_fails_acceptance",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Fault sensitivity: zeroed draft KV must fail Acceptance",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "Zeroed draft KV: must fail Acceptance."
+        }
+      ],
+      "reading": "Needs a fault-injection test build; none exists in this package.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.cancellations_spread_around_transfer",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Cancellations spread around the transfer",
+      "comparator": "evidence_present",
+      "value": true,
+      "unit": "bool",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "30 unique prompts (10 each at 512, 2K and 7K tokens), then 8 concurrent requests for 3 rounds, then 20 cancellations spread around the transfer."
+        }
+      ],
+      "reading": "pilot_client cancel-test cancels after a fixed number of stream events (after the transfer); cancelling before or during the transfer is not implemented.",
+      "evaluated_by": "not implemented"
+    },
+    {
+      "id": "D.prov.cost_estimate_gpu_hours",
+      "gates": [
+        "D"
+      ],
+      "status": "provisional - needs user decision",
+      "title": "Estimated GPU-hours of Tier 1 and Tier 2 (upper end)",
+      "comparator": "<=",
+      "value": 2.7,
+      "unit": "GPU-hours",
+      "source": [
+        {
+          "file": "Final Project/proposal-review/runs/20261030-111818/final.md",
+          "section": "12. Qualification gates",
+          "quote": "The total of 2.2–2.7 GPU-hours sits inside the 12-hour cap."
+        }
+      ],
+      "reading": "An estimate of the unadopted revision (2.2–2.7 GPU-hours), to be compared with the budget log if the tiers are adopted.",
+      "evaluated_by": "manual"
+    }
+  ]
+}

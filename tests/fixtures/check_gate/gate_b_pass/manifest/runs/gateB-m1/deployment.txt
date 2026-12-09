@@ -1,0 +1,5 @@
+config=M1
+kind=synthetic
+run_id=gateB-m1
+common_env_sha256=b980a6bcef804fba8adef946dffc0117cac925fc634ac79c5951e589de2c5c82
+status=SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU

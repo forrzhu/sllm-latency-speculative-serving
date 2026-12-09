@@ -1,0 +1,24 @@
+{
+ "concurrency": 1,
+ "config": {
+  "api": "completions",
+  "base_url": "http://127.0.0.1:8001",
+  "continuous_usage": true,
+  "model": "qwen3-8b",
+  "payload_template": {
+   "temperature": 0.7
+  },
+  "prompt_as": "token_ids",
+  "request_timeout_s": 120,
+  "return_token_ids": true
+ },
+ "endpoint": "http://127.0.0.1:8001/v1/completions",
+ "mode": "smoke",
+ "n_records": 6,
+ "n_requests": 6,
+ "start_wall_time": 1795192200.0,
+ "status_counts": {
+  "success": 6
+ },
+ "tested": "SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU"
+}

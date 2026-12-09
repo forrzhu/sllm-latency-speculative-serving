@@ -1,0 +1,272 @@
+diff --git a/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py b/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
+index 41c1337..d7a5026 100644
+--- a/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
++++ b/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
+@@ -20,6 +20,7 @@ import zmq
+ import zmq.asyncio
+ from huggingface_hub.utils import httpx
+ 
++import vllm.pilot_trace as pilot_trace
+ from vllm import envs
+ from vllm.config import VllmConfig
+ from vllm.distributed.kv_transfer.kv_connector.utils import (
+@@ -1840,6 +1841,7 @@ class MooncakeConnectorWorker:
+                 remote_block_ids_by_group
+             )
+ 
++            _pt = ([], len(lengths)) if pilot_trace.ENABLED else None
+             for local_region, remote_region in zip(local_regions, remote_regions):
+                 assert local_region.group_index == remote_region.group_index, (
+                     "Aligned Mooncake transfer regions must belong to the same "
+@@ -1927,6 +1929,11 @@ class MooncakeConnectorWorker:
+                                 + dst_region_offset
+                             )
+                             lengths.append(transfer_len)
++                if _pt is not None:
++                    _pt[0].append([
++                        local_region.layer_name, local_region.group_index,
++                        local_region.base_addr, len(local_block_ids), transfer_len,
++                    ])  # fmt: skip
+ 
+             logger.debug(
+                 "Sending kv_caches for request %s (%d blocks) to %s",
+@@ -1934,6 +1941,15 @@ class MooncakeConnectorWorker:
+                 sum(len(group) for group in local_block_ids_by_group),
+                 remote_session,
+             )
++            if _pt is not None:
++                pilot_trace.emit("xfer_plan", lambda: {
++                    "d_req_id": d_req_id, "transfer_id": send_meta.transfer_id,
++                    "p_req_id": send_meta.p_req_id, "peer": remote_session,
++                    "src_blocks_held": [len(g) for g in send_meta.local_block_ids],
++                    "src_blocks_by_group": [len(g) for g in local_block_ids_by_group],
++                    "dst_blocks_by_group": [len(g) for g in remote_block_ids_by_group],
++                    "n_desc": len(lengths) - _pt[1], "bytes": sum(lengths[_pt[1]:]),
++                    "regions": _pt[0]})  # fmt: skip
+ 
+         return src_ptrs, dst_ptrs, lengths, err_reqs, err_msg
+ 
+@@ -2012,6 +2028,10 @@ class MooncakeConnectorWorker:
+             # recurrent states, unpacked only when binding the cache for execution.
+             self._log_debug_cache_registration(layer_name, cache)
+             group_index = self.kv_cache_config.transfer_group_index_by_layer[layer_name]
++            if pilot_trace.ENABLED:
++                pilot_trace.emit("kv_layer", lambda: pilot_trace.layer_fields(
++                    self, layer_name, layer_index, group_index, cache, layer_spec
++                ))  # fmt: skip
+             storage = cache.untyped_storage()
+             storage_addr = storage.data_ptr()
+             if storage_addr not in seen_storage_ptrs:
+@@ -2434,6 +2454,12 @@ class MooncakeConnectorWorker:
+ 
+         if ok_reqs:
+             logger.debug("pulling kv_caches for %s finished", ok_reqs)
++        if pilot_trace.ENABLED:
++            pilot_trace.emit("recv_done", lambda: [{
++                "d_req_id": r, "transfer_id": pull_metas[r].transfer_id,
++                "dst_blocks_by_group": [len(g) for g in pull_metas[r].local_block_ids],
++                "pending_pulls": pull_metas[r].pull_tasks_count,
++                "failed": pull_metas[r].failed} for r in ok_reqs])  # fmt: skip
+ 
+         if response.err_reqs:
+             self._handle_failed_recv(
+@@ -2569,6 +2595,10 @@ class MooncakeConnectorWorker:
+                     time.perf_counter() + envs.VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT
+                 )
+                 send_meta.ready.set()
++                if pilot_trace.ENABLED:
++                    pilot_trace.emit("src_ready", lambda: {
++                        "transfer_id": transfer_id, "p_req_id": p_req_id,
++                        "src_blocks_by_group": [len(g) for g in block_ids]})  # fmt: skip
+             else:
+                 # From update_state_after_alloc(),
+                 # but not reach request_finished() yet
+@@ -2720,6 +2750,9 @@ class MooncakeConnectorWorker:
+                 n_aligned,
+                 len(local_regions),
+             )
++        if pilot_trace.ENABLED:
++            pilot_trace.emit("xfer_layout", lambda: pilot_trace.layout_fields(
++                meta, pre_align_local, pre_align_remote, local_regions))  # fmt: skip
+         self._prepared_transfer_regions[cache_key] = (
+             local_regions,
+             remote_regions,
+diff --git a/vllm/pilot_trace.py b/vllm/pilot_trace.py
+new file mode 100644
+index 0000000..be2e278
+--- /dev/null
++++ b/vllm/pilot_trace.py
+@@ -0,0 +1,91 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Pilot gate trace (course-project instrumentation, not upstream vLLM). Logging only;
++inactive unless VLLM_PILOT_TRACE=1. One JSON line per record; no prompt text, no token ids."""
++
++import json
++import os
++import time
++
++from vllm.logger import init_logger
++
++logger = init_logger(__name__)
++ENABLED = os.environ.get("VLLM_PILOT_TRACE") == "1"
++PREFIX = "PILOT_TRACE "
++_seen: dict = {}  # trace-private per-request step counters (bounded in first_n)
++_errors = 0
++
++
++def first_n(kind, req_id, n=2):
++    """1-based occurrence number of (kind, req_id) while it is <= n, else 0."""
++    count = _seen[(kind, req_id)] = _seen.get((kind, req_id), 0) + 1
++    if len(_seen) > 16384:
++        del _seen[next(iter(_seen))]
++    return count if count <= n else 0
++
++
++def emit(event, fields_fn):
++    """Log fields_fn() (a dict or a list of dicts) as JSON lines. Never raises."""
++    global _errors
++    try:
++        rows = fields_fn()
++        base = {"ev": event, "mono": time.monotonic(), "wall": time.time(), "pid": os.getpid()}
++        for row in [rows] if isinstance(rows, dict) else rows or ():
++            line = json.dumps({**base, **row}, default=str, separators=(",", ":"))
++            logger.info("%s%s", PREFIX, line)
++    except Exception as exc:  # tracing must never affect serving
++        _errors += 1
++        if _errors <= 5:
++            logger.warning('%s{"ev":"trace_error","at":"%s","err":%s}', PREFIX, event,
++                           json.dumps(repr(exc)[:200]))  # fmt: skip
++
++
++def ids(req):
++    kv = req.kv_transfer_params or {}
++    return {"req_id": req.request_id, "transfer_id": kv.get("transfer_id")}
++
++
++def layer_fields(worker, name, layer_index, group, cache, spec):
++    layer = worker.vllm_config.compilation_config.static_forward_context.get(name)
++    return {
++        "producer": worker.is_kv_producer, "engine_id": worker.engine_id,
++        "layer": name, "layer_index": layer_index, "group": group,
++        "shape": list(cache.shape), "dtype": str(cache.dtype),
++        "spec": type(spec).__name__, "page_bytes": getattr(spec, "page_size_bytes", None),
++        "is_draft": getattr(layer, "is_draft_layer", None),
++        "v2_runner": worker.vllm_config.use_v2_model_runner,
++    }  # fmt: skip
++
++
++def layout_fields(meta, local_all, remote_all, final_local):
++    def desc(regions):
++        return [[r.layer_name, r.layer_index, r.group_index, r.base_addr,
++                 r.kv_block_len, r.block_len] for r in regions]  # fmt: skip
++
++    return {"peer": f"{meta.remote_hostname}:{meta.remote_port}", "local": desc(local_all),
++            "remote": desc(remote_all), "final": desc(final_local)}  # fmt: skip
++
++
++def sched_step_rows(sched, num_scheduled_tokens, spec_tokens):
++    return [{
++        **ids(sched.requests[r]), "n": n, "sched_step": sched.current_step,
++        "target_tokens": num, "spec_tokens": len(spec_tokens.get(r, ())),
++        "computed_before": sched.requests[r].num_computed_tokens,
++        "prompt_tokens": sched.requests[r].num_prompt_tokens,
++    } for r, num in num_scheduled_tokens.items() if (n := first_n("sched", r))]  # fmt: skip
++
++
++def free_fields(sched, req):
++    mgr = sched.kv_cache_manager
++    return {**ids(req), "status": req.status.name,
++            "blocks_by_group": [len(g) for g in mgr.coordinator.get_blocks(req.request_id)],
++            "pool_free": mgr.block_pool.get_num_free_blocks()}  # fmt: skip
++
++
++def draft_rows(batch, k, batch_tokens, batch_run):
++    verified = batch.num_draft_tokens_per_req
++    return [{
++        "req_id": r, "n": n, "k": k, "draft_pass_tokens": int(batch.num_scheduled_tokens[i]),
++        "computed_before": int(batch.num_computed_tokens_np[i]),
++        "verified_draft_tokens": 0 if verified is None else int(verified[i]),
++        "batch_reqs": batch.num_reqs, "batch_tokens": batch_tokens, "batch_run": batch_run,
++    } for i, r in enumerate(batch.req_ids) if (n := first_n("draft", r))]  # fmt: skip
+diff --git a/vllm/v1/core/sched/scheduler.py b/vllm/v1/core/sched/scheduler.py
+index cec96d2..f62c128 100644
+--- a/vllm/v1/core/sched/scheduler.py
++++ b/vllm/v1/core/sched/scheduler.py
+@@ -7,6 +7,7 @@ from collections.abc import Iterable
+ from dataclasses import replace
+ from typing import Any
+ 
++import vllm.pilot_trace as pilot_trace
+ from vllm.compilation.cuda_graph import CUDAGraphStat
+ from vllm.config import KVEventsConfig, VllmConfig
+ from vllm.distributed.aux_output_connector.connector import AuxOutputSchedulerConnector
+@@ -1286,6 +1287,14 @@ class Scheduler(SchedulerInterface):
+                 # This information is used to determine if a load is
+                 # needed for this request.
+                 if self.connector is not None:
++                    if pilot_trace.ENABLED:
++                        pilot_trace.emit("sched_admit", lambda: {
++                            **pilot_trace.ids(request), "load_kv_async": load_kv_async,
++                            "ext_tokens": num_external_computed_tokens,
++                            "local_cached_tokens": num_new_local_computed_tokens,
++                            "computed_tokens": num_computed_tokens,
++                            "new_tokens": num_new_tokens,
++                            "prompt_tokens": request.num_prompt_tokens})  # fmt: skip
+                     self.connector.update_state_after_alloc(
+                         request,
+                         self.kv_cache_manager.get_blocks(request_id),
+@@ -1403,6 +1412,9 @@ class Scheduler(SchedulerInterface):
+         # Check if the scheduling constraints are satisfied.
+         total_num_scheduled_tokens = sum(num_scheduled_tokens.values())
+         assert total_num_scheduled_tokens <= self.max_num_scheduled_tokens
++        if pilot_trace.ENABLED:
++            pilot_trace.emit("sched_step", lambda: pilot_trace.sched_step_rows(
++                self, num_scheduled_tokens, scheduled_spec_decode_tokens))  # fmt: skip
+ 
+         assert token_budget >= 0
+         assert input_budget >= 0
+@@ -2745,6 +2757,8 @@ class Scheduler(SchedulerInterface):
+ 
+     def _free_blocks(self, request: Request):
+         assert request.is_finished()
++        if pilot_trace.ENABLED:
++            pilot_trace.emit("blocks_free", lambda: pilot_trace.free_fields(self, request))
+         self._free_request_blocks(request)
+         del self.requests[request.request_id]
+ 
+@@ -3170,6 +3184,12 @@ class Scheduler(SchedulerInterface):
+             request.num_computed_tokens -= num_replay_tokens
+         elif request.num_computed_tokens == request.num_tokens:
+             request.num_computed_tokens = request.num_tokens - 1
++        if pilot_trace.ENABLED:
++            pilot_trace.emit("sched_import", lambda: {
++                **pilot_trace.ids(request), "load_failed": load_failed,
++                "computed_tokens": request.num_computed_tokens,
++                "num_tokens": request.num_tokens, "replay_tokens": num_replay_tokens,
++                "prompt_tokens": request.num_prompt_tokens})  # fmt: skip
+         self.finished_recving_kv_req_ids.remove(request.request_id)
+ 
+     def _handle_blocked_waiting_request(self, request: Request) -> bool:
+diff --git a/vllm/v1/worker/gpu/spec_decode/target_dependent_ar/speculator.py b/vllm/v1/worker/gpu/spec_decode/target_dependent_ar/speculator.py
+index fdbedd7..ee87f55 100644
+--- a/vllm/v1/worker/gpu/spec_decode/target_dependent_ar/speculator.py
++++ b/vllm/v1/worker/gpu/spec_decode/target_dependent_ar/speculator.py
+@@ -5,6 +5,7 @@ from typing import Any
+ import torch
+ import torch.nn as nn
+ 
++import vllm.pilot_trace as pilot_trace
+ from vllm.config import VllmConfig
+ from vllm.config.compilation import CUDAGraphMode
+ from vllm.forward_context import BatchDescriptor, set_forward_context
+@@ -273,6 +274,10 @@ class TargetDependentARSpeculator(DraftModelSpeculator):
+ 
+         self._prepare_eplb_forward(num_tokens)
+ 
++        if pilot_trace.ENABLED and not dummy_run:
++            pilot_trace.emit("draft_step", lambda: pilot_trace.draft_rows(
++                input_batch, num_speculative_tokens, num_tokens,
++                prefill_batch_desc.num_tokens))  # fmt: skip
+         self.on_prefill_begin(num_reqs)
+         if prefill_batch_desc.cg_mode == CUDAGraphMode.FULL:
+             # Replay the full graph for draft prefill.

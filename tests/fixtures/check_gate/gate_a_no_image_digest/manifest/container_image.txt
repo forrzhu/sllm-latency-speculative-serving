@@ -1,0 +1,2 @@
+operator_supplied_image=NOT SUPPLIED (export PILOT_CONTAINER_IMAGE=...)
+note=synthetic

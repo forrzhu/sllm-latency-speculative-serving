@@ -1,0 +1,12 @@
+$ synthetic 
+{
+ "pinned_revision": "1234567890abcdef1234567890abcdef12345678",
+ "repo": "Qwen/Qwen3-8B",
+ "snapshots": {
+  "1234567890abcdef1234567890abcdef12345678": {
+   "chat_template_in_tokenizer_config_sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "files": {}
+  }
+ },
+ "verdict": "PINNED_SNAPSHOT_PRESENT"
+}

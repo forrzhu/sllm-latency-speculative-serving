@@ -1,0 +1,33 @@
+{
+ "currency": "USD",
+ "entries": [
+  {
+   "end_utc": "2026-11-20T16:45:00Z",
+   "gpus_billed": 2,
+   "label": "gate A",
+   "start_utc": "2026-11-20T15:00:00Z"
+  },
+  {
+   "end_utc": "2026-11-20T18:30:00Z",
+   "gpus_billed": 2,
+   "label": "gate B",
+   "start_utc": "2026-11-20T16:45:00Z"
+  },
+  {
+   "end_utc": "2026-11-20T20:15:00Z",
+   "gpus_billed": 2,
+   "label": "gate C",
+   "start_utc": "2026-11-20T18:30:00Z"
+  },
+  {
+   "end_utc": "2026-11-20T22:00:00Z",
+   "gpus_billed": 2,
+   "label": "gate D",
+   "start_utc": "2026-11-20T20:15:00Z"
+  }
+ ],
+ "gpus_billed": 2,
+ "note": "SYNTHETIC FIXTURE - not produced by vLLM, Mooncake or a GPU",
+ "price_per_gpu_hour_usd": 0.55,
+ "quote_source": "synthetic: provider console, two-GPU instance, read 2026-11-20T14:50Z"
+}

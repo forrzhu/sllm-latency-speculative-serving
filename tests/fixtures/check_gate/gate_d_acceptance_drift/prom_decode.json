@@ -1,0 +1,54 @@
+{
+ "any_reset": false,
+ "counters": {
+  "vllm:external_prefix_cache_hits_total{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 26281.0,
+   "before": 0.0,
+   "delta": 26281.0
+  },
+  "vllm:prompt_tokens_total{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 20000.0,
+   "before": 0.0,
+   "delta": 20000.0
+  },
+  "vllm:spec_decode_num_accepted_tokens_per_pos_total{engine=\"0\",model_name=\"qwen3-8b\",position=\"0\"}": {
+   "after": 62.0,
+   "before": 0.0,
+   "delta": 62.0
+  },
+  "vllm:spec_decode_num_accepted_tokens_per_pos_total{engine=\"0\",model_name=\"qwen3-8b\",position=\"1\"}": {
+   "after": 60.0,
+   "before": 0.0,
+   "delta": 60.0
+  },
+  "vllm:spec_decode_num_accepted_tokens_per_pos_total{engine=\"0\",model_name=\"qwen3-8b\",position=\"2\"}": {
+   "after": 60.0,
+   "before": 0.0,
+   "delta": 60.0
+  },
+  "vllm:spec_decode_num_accepted_tokens_total{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 182.0,
+   "before": 0.0,
+   "delta": 182.0
+  },
+  "vllm:spec_decode_num_draft_tokens_total{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 360.0,
+   "before": 0.0,
+   "delta": 360.0
+  },
+  "vllm:spec_decode_num_drafts_total{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 120.0,
+   "before": 0.0,
+   "delta": 120.0
+  }
+ },
+ "elapsed_wall_s": 100.0,
+ "histograms": {},
+ "other": {
+  "vllm:kv_cache_usage_perc{engine=\"0\",model_name=\"qwen3-8b\"}": {
+   "after": 0.0125,
+   "before": 0.0,
+   "kind": "gauge"
+  }
+ }
+}
