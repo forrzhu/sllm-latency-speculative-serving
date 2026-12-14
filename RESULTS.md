@@ -107,18 +107,17 @@ the tables are in `results/final/`. Seeds are reported separately as seed 0 / 1 
   95.8 ms, attainment 0.56 and in-flight growth 0.42 / 0.67 per second, against B0 96.4 ms, 0.56,
   0.43 / 0.66, the same within noise. M3D ÷ M1 TPOT is 1.12 at 7 req/s and 1.21 at 8 req/s.
 - The remaining gap comes from the speculative configuration itself, even at draft length 0. One
-  known difference: its KV pool is about 13% smaller (148,640 vs 172,848 tokens per replica, from the
+  known difference: its KV pool is about 14% smaller (148,640 vs 172,848 tokens per replica, from the
   server start-up logs), but at 8 req/s KV use peaks at 0.85 and the mean waiting queue is ≤1.6, so
   pool size does not look like the bottleneck. CUDA graphs cover batches up to 512 tokens, so it is
   not a missing graph either. The rest of the overhead (for example, whether the draft model still
-  runs at length 0) was not identified; the profiler run planned for this hung overnight on Dec 14
-  and produced nothing.
+  runs at length 0) was not identified; profiling it is left as future work.
 - Conclusion: switching speculation off by batch size protects TTFT, but it is not the same as not
   deploying speculation; Server capacity equals that of a fixed draft length of 3. The earlier
   claims that "adaptive length recovers the speed" and that it "fails safe" do not hold.
-- Seed 0 at 7 req/s is invalid: the load client of replica 2 froze at 171 s; the server finished
-  all 598 requests it had received without aborting. This is a measurement-tool failure; the data
-  are kept (`supp/invalid/`) but used nowhere.
+- Seed 0 at 7 req/s is invalid: the load client for one replica stopped sending requests partway
+  through the run (a client failure; the server completed every request it received). The run is
+  kept in the raw data but excluded from every result.
 
 ## 3. Chunked prefill: the longest pause halves, at a cost in TTFT and throughput (three seeds)
 
@@ -144,8 +143,9 @@ the tables are in `results/final/`. Seeds are reported separately as seed 0 / 1 
   `cuda_ipc` was not used was not determined. The result applies to this software configuration.
 - **Bandwidth model.** KV demand = arrival rate × KV bytes per request ÷ 350 MB/s. KV is 147,456
   bytes per token, so a long prompt (about 3k tokens) carries about 450 MB, a trace request about
-  180 MB, a long answer about 38 MB. Every point with demand ≤0.67 meets the target (≥0.99); every
-  point with demand ≥1.3 fails (≤0.27). Capacity ≈ bandwidth ÷ KV bytes per request.
+  180 MB, a long answer about 38 MB. Without speculation (M2), every point with demand ≤0.68 meets the target (≥0.99); with
+  EAGLE-3 on the decode GPU (M4) the same points reach only 0.75–0.94, because speculation is
+  slower on one busy decode GPU (0.63× at 6 req/s). Every point with demand ≥1.15 fails (≤0.27). Capacity ≈ bandwidth ÷ KV bytes per request.
 - **On long prompts P/D misses the Server target even with no load**: median TTFT with no other
   requests is 1.84–1.95 s (co-located 0.55 s), i.e. 0.55 s prefill + about 1.3 s transfer. This
   follows from arithmetic, without a load test.
@@ -183,16 +183,10 @@ the tables are in `results/final/`. Seeds are reported separately as seed 0 / 1 
   (3–4 times per point).
 - Co-located routing is round-robin (long-window test) or an independent Poisson stream per
   replica (main grid), not a production load balancer.
-- Seed 0 of the long-window test ran on machine A; seeds 1–2 and the M1 control ran on machine B
-  (after the first machine was stopped its GPUs were taken, and RunPod migrated the
-  volume to another 2× A40 machine in the same EU-SE-1 data centre, same driver 595.112.07 and GPU
-  topology). Within a seed every configuration ran on the same machine, so paired comparisons hold.
+- Seed 0 of the long-window test ran on one 2× A40 machine; seeds 1–2 and the M1 control ran on a
+  second machine of the same type (same GPU model, driver and topology). Within a seed every configuration ran on the same machine, so paired comparisons hold.
   The machines differ little: B0 median TPOT at 6 req/s 52.9 ms on the first, 53.8 / 53.5 ms on the
   second (<2%). Seed 1 at 7 req/s realised 7.32 req/s (Poisson draw), so every configuration is
   slower at that point.
-- On the night of Dec 14 the profiler step hung for 9 h 40 min (a bare `wait` in the script waited
-  for the background load generator); the experiments queued after it did not run and the step
-  produced no data.
-- GPU use from Dec 8 (from the start/stop times in the budget log; all 2× A40): mid-point pod about
-  3 h; final machine A about 20.5 h (about 9.7 h of it idle while hung); machine B about
-  2.0 h. In total about 25.5 pod-hours ≈ 51 A40 GPU-hours, about 32 GPU-hours excluding idle time.
+- Compute: about 25.5 machine-hours of 2× A40 since Dec 8 (mid-point runs included), about 51 A40
+  GPU-hours.

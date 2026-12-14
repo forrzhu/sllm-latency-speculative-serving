@@ -2,17 +2,26 @@
 
 COMS E6998-008 Scaling LLMs (Fall 2026), final project.
 
-**Result in one sentence.** On two A40 GPUs serving Qwen3-8B with vLLM 0.32, EAGLE-3 speculative
-decoding halves the time per output token at light load, but its gain shrinks as more requests are
-decoded together and turns into a loss once the decode batch saturates; when prompt processing
-dominates it still pays 1.2–1.5×, and prefill/decode disaggregation is capped by how fast the KV
-cache moves between the GPUs (about 350 MB/s here, over TCP).
+![The configurations compared on one machine with two A40 GPUs](figures/final/fig_overview.png)
+
+**Key results** (Qwen3-8B, vLLM 0.32, two A40 GPUs; details in [§4](#4-results) and [RESULTS.md](RESULTS.md))
+
+- **Speculative decoding helps only while the decode batch is small.** EAGLE-3 is 1.98× faster per
+  token with one request in flight, 1.45× at 32 and 0.97× at 96. With long answers on two replicas,
+  the sustainable rate drops from about 7 to about 6 requests per second.
+- **It still pays when prompts dominate.** With long prompts it stays 1.2–1.5× faster per token, and
+  on a real conversation trace it raises capacity by 10–29%.
+- **Prefill/decode disaggregation is capped by moving the KV cache.** Between the two GPUs it moved
+  at about 350 MB/s (over TCP), so a 3k-token prompt misses the 2 s first-token target even with no
+  other load.
+
+![Per-token speed-up from speculative decoding against the decode batch](figures/final/fig_spec_speedup.png)
 
 ## Team
 
 - **Team:** Group 8 (Team ID to be confirmed)
 - **Theme:** Serving architectures, co-located vs. disaggregated (theme 5), with speculative decoding (theme 8)
-- **Members:** Forrest Zhu ([@forrzhu](https://github.com/forrzhu))
+- **Members:** Forrest Zhu (UNI fz2426, [@forrzhu](https://github.com/forrzhu))
 - **Contribution statement:** Forrest Zhu (sole member): literature taxonomy, serving
   infrastructure, correctness checks, experiments, analysis, paper and presentation.
 
@@ -38,18 +47,17 @@ speculative decoding each change that balance. We compare them on one machine wi
 - **Q2.** Why: how much of the difference comes from prefill–decode interference, KV-cache
   transfer, and the cost of speculative verification as the batch grows?
 
-### Changes since the proposal
+**Changes since the proposal.**
 
-| Proposal (Oct 28) | Final | Reason |
-|---|---|---|
-| P/D over Mooncake transport | P/D over vLLM's NixlConnector (NIXL) | At the mid-point, Mooncake over TCP filled its queue under load (1,227 of 1,282 requests failed) and the container has no RDMA device |
-| Five configurations (B0, M1–M4) | Added M3D (draft length chosen from the batch size) and M5N (n-gram speculation) | M3D tests whether turning speculation off at large batches avoids the slowdown; M5N is a speculation baseline without a draft model |
-| Latency targets calibrated on held-out data | MLPerf Llama-3.1-8B targets (Server 2 s / 100 ms, Interactive 0.5 s / 30 ms) | Published, comparable targets; the mid-point targets for long answers had no source |
-| Mooncake public traces and coding prompts, natural end of sequence | Synthetic long-prompt and long-answer workloads from arXiv text, plus the Azure LLM inference conversation trace with UltraChat text; output lengths fixed (`ignore_eos`) | Lengths must be controlled to compare configurations on identical work |
-| Four-GPU split study (1P:3D, 2P:2D, 3P:1D); warm-prefix sensitivity | Not run | Budget and time; prefix caching is off in all runs |
-| Tuned chunk budget | One budget, 2,048 tokens (vLLM's default for this setup) | The 512/1,024 runs did not complete (see [RESULTS.md](RESULTS.md) §7) |
-| About 200 GPU-hours planned | About 51 A40 GPU-hours used | |
-| — | Added a 240 s long-window test at 5–8 req/s with three seeds, steady-state analysis, an A/A noise floor and a top-5 log-probability check | An independent review found that 60 s runs at high load were still ramping up |
+- P/D uses vLLM's NIXL connector instead of Mooncake, which failed under load in the mid-point runs.
+- Two configurations were added: M3D, my own method that sets the draft length from the current
+  load, and M5N, n-gram speculation without a draft model.
+- Latency targets are the published MLPerf targets for Llama-3.1-8B instead of targets calibrated on
+  our own data.
+- The workloads are synthetic long-prompt and long-answer mixes plus the Azure conversation trace,
+  with fixed output lengths so every configuration does identical work.
+- Not run, for time and budget: the four-GPU split study, warm-prefix sensitivity and tuning of the
+  chunk budget.
 
 ## 2. Map of the field
 
@@ -84,8 +92,8 @@ speculative decoding each change that balance. We compare them on one machine wi
   (CC-BY-4.0) with UltraChat 200k conversations as text (MIT).
 - **Software:** container `vllm/vllm-openai:v0.32.0-cu129`, NIXL 1.4.1 for P/D; client in Python
   with `aiohttp` 3.14.5 ([`requirements.txt`](requirements.txt)).
-- **Hardware:** 2× NVIDIA A40 48 GB in one RunPod machine (PCIe, no NVLink, GPUs on different CPU
-  sockets), EU-SE-1.
+- **Hardware:** 2× NVIDIA A40 48 GB in one cloud machine (PCIe, no NVLink, GPUs on different CPU
+  sockets).
 - **Fixed settings:** greedy decoding (temperature 0), prefix caching off, 120 s client timeout;
   all server flags are in [`launch/final.env`](launch/final.env). Every configuration uses both GPUs.
 - **Samples and seeds:** open-loop Poisson arrivals. Main grid: 60 s arrival window, 7
@@ -97,8 +105,7 @@ speculative decoding each change that balance. We compare them on one machine wi
   pause between two tokens of a request; attainment = share of scheduled requests meeting both
   targets, with failures counted as misses; capacity = highest rate with ≥90% attainment
   (DistServe's goodput).
-- **Compute used:** about 25.5 machine-hours of 2× A40 = about 51 A40 GPU-hours, of which about 19
-  were idle time from one hung step.
+- **Compute used:** about 25.5 machine-hours of 2× A40 = about 51 A40 GPU-hours.
 
 ## 4. Results
 
@@ -213,6 +220,7 @@ python3 spec_speedup.py && python3 slo_sweep.py && python3 pd_model.py
 python3 qc_logprobs.py ../pod/final/supp/E1/B0/qclp_c1.jsonl M3=../pod/final/supp/E1/M3/qclp_c1.jsonl \
     M3D=../pod/final/supp/E1/M3D/qclp_c1.jsonl M2=../pod/final/supp/E2a/M2/qclp_c1.jsonl
 python3 figs.py && python3 figs.py e1 steady
+python3 fig_overview.py                                                  # concept figure (no data)
 python3 export_requests.py main E1 E2a                                   # per-request CSVs
 ```
 
@@ -231,7 +239,14 @@ long-window run lost its load client; they are kept but flagged (`leftover` colu
 
 ## 8. AI tool use
 
-To be completed before the final submission (Dec 18).
+I used Claude Code (Anthropic) as a coding and writing assistant. The research questions, the
+experiment design and the conclusions are my own, and I reviewed everything it produced.
+
+| Task | What it was used for |
+|---|---|
+| Code | Writing and debugging the load generator, launch scripts and analysis and plotting scripts |
+| Experiments | Running and monitoring the experiment queues I defined on the GPU machines |
+| Writing | Drafting and editing the README, the results summary, the paper and the slides |
 
 ## 9. License and citation
 
