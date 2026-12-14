@@ -63,11 +63,18 @@ def fig_spec_speedup():
     save(fig, "fig_spec_speedup")
 
 def fig_attainment():
-    P = [r for r in rd("out/points2.csv") if r["exp"] == "main" and r["scope"] == "all" and r["coloc"] == 1]
+    """Server attainment on the three workloads. Long answers come from the 240 s runs (steady-state arrivals),
+    because in 60 s windows every configuration stays near 1.0 and the panel shows nothing."""
+    R = rd("out/points2.csv")
+    main = [r for r in R if r["exp"] == "main" and r["scope"] == "all" and r["coloc"] == 1]
+    e1 = [r for r in R if r["exp"] == "E1" and r["scope"] == "ss" and r["coloc"] == 1 and r["rate"] <= 8]
     fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.6), sharey=True)
-    for ax, wl, title in zip(axs, ("decode", "prefill", "trace"), ("Long answers", "Long prompts", "Conversation trace")):
+    panels = ((e1, "decode", "Long answers (240 s runs)"), (main, "prefill", "Long prompts (60 s runs)"),
+              (main, "trace", "Conversation trace (60 s runs)"))
+    for ax, (P, wl, title) in zip(axs, panels):
         for c in ("B0", "M1", "M3", "M3D"):
             pts = [r for r in P if r["wl"] == wl and r["cfg"] == c]
+            if not pts: continue
             ax.scatter([r["realized_rate"] for r in pts], [r["att_server"] for r in pts], marker=MK[c], s=16,
                        facecolors="white", edgecolors=COL[c], linewidths=1.1, zorder=4, label=NAME[c])
             rates = sorted({r["rate"] for r in pts})
@@ -77,9 +84,12 @@ def fig_attainment():
         ax.axhline(0.9, color=INK2, lw=0.8, ls="--")
         ax.set_title(title, fontsize=9, color=INK)
         ax.set_xlabel("Realised arrival rate (req/s)")
+    axs[0].set_xlim(4.6, 8.4)
     axs[0].set_ylabel("Share of requests meeting\nTTFT 2 s and TPOT 100 ms")
-    axs[0].legend(fontsize=7, loc="lower left")
-    fig.text(0.0, -0.08, "60 s arrival windows; each point is one seed; lines join seed means. Long-answer points above ~6 req/s are not steady state (see Fig. 4).",
+    h, l = axs[1].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=4, fontsize=7, bbox_to_anchor=(0.5, 1.09))
+    fig.text(0.0, -0.17, "Long answers: 240 s arrival window, steady-state arrivals (60-210 s); chunked prefill only seed 1 at 7-8 req/s.\n"
+             "Long prompts and trace: 60 s arrival windows. Each point is one seed; lines join seed means.",
              fontsize=7, color=INK2)
     save(fig, "fig_attainment_main")
 
@@ -125,7 +135,7 @@ def fig_steady():
         ax.set_xlabel("Time (s)")
     axs[0][0].set_ylabel("Requests in flight\nper server")
     axs[0][0].legend(fontsize=7, loc="upper left")
-    fig.text(0.0, -0.1, "Long-answer mix, 240 s arrival window, seed 0. Shaded: arrivals used for steady-state metrics. A rising line = load above capacity.", fontsize=7, color=INK2)
+    fig.text(0.0, -0.1, "Long-answer mix, 240 s arrival window, seed 0. Shaded: arrivals used for steady-state metrics. A line still rising at the end has not settled within 240 s.", fontsize=7, color=INK2)
     save(fig, "fig_steady_inflight")
 
 def fig_chunk():
