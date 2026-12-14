@@ -1,0 +1,11 @@
+# 2026-12-14 afternoon: E1 seeds 1-2 at the crossover (6, 7, 8 req/s), rate order varied per run;
+# Runs on a NEW machine (migration), so the seed-0 point whose client froze is not rerun (it would not be
+# paired with seed-0 B0/M3). Then M1 (chunked, no speculation) with seed 1 at 7-8 req/s, same machine and
+# arrivals as seed-1 B0/M3D, to see whether "speculation switched off" is slower than B0 because of chunking.
+WINDOW_S=240 DRAIN_S=90 ARRIVALS=split QC_LOGPROBS=0 FINAL_ROOT=/workspace/final/supp/E1 :: M3D 1 decode:7 decode:8 decode:6
+WINDOW_S=240 DRAIN_S=90 ARRIVALS=split QC_LOGPROBS=0 FINAL_ROOT=/workspace/final/supp/E1 :: B0 1 decode:8 decode:6 decode:7
+WINDOW_S=240 DRAIN_S=90 ARRIVALS=split QC_LOGPROBS=0 FINAL_ROOT=/workspace/final/supp/E1 :: M3 1 decode:6 decode:7 decode:8
+WINDOW_S=240 DRAIN_S=90 ARRIVALS=split QC_LOGPROBS=0 FINAL_ROOT=/workspace/final/supp/E1 :: B0 2 decode:7 decode:6 decode:8
+WINDOW_S=240 DRAIN_S=90 ARRIVALS=split QC_LOGPROBS=0 FINAL_ROOT=/workspace/final/supp/E1 :: M3 2 decode:8 decode:7 decode:6
+WINDOW_S=240 DRAIN_S=90 ARRIVALS=split QC_LOGPROBS=0 FINAL_ROOT=/workspace/final/supp/E1 :: M3D 2 decode:6 decode:8 decode:7
+WINDOW_S=240 DRAIN_S=90 ARRIVALS=split QC_LOGPROBS=0 FINAL_ROOT=/workspace/final/supp/E1 :: M1 1 decode:8 decode:7

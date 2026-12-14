@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# raw records and intermediate pickles are not part of the repository (see README, "Data")
+analysis/pod/
+analysis/review/requests.pkl
+analysis/final/pkl/
+analysis/final/out/

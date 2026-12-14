@@ -1,0 +1,1 @@
+{"method": "eagle3", "model": "RedHatAI/Qwen3-8B-speculator.eagle3", "revision": "08610ffa01dd9f16731fe8f627b85905b6aa51c4", "num_speculative_tokens": 3, "draft_tensor_parallel_size": 1, "num_speculative_tokens_per_batch_size": [[1, 56, 3], [57, 80, 2], [81, 256, 0]]}

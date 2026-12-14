@@ -353,6 +353,9 @@ pilot_env_dump() {
 
 # ---------------------------------------------------------------- command composition
 pilot_speculative_json() {
+  # Final phase (2026-12-13): PILOT_SPEC_JSON_OVERRIDE, when set, replaces the whole JSON
+  # (used for the load-aware draft-length schedule and the n-gram cell; recorded in argv).
+  if [ -n "${PILOT_SPEC_JSON_OVERRIDE:-}" ]; then printf '%s' "$PILOT_SPEC_JSON_OVERRIDE"; return 0; fi
   # Keys: method (src: vllm/config/speculative.py:399-406), model (:396-398),
   # revision (:434-437, applied to the draft at :1303), num_speculative_tokens (:393-395),
   # draft_tensor_parallel_size (:407-409, :1735-1742).

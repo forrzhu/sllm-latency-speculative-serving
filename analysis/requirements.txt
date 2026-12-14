@@ -1,0 +1,3 @@
+# Analysis (analysis/final, analysis/review). Python >= 3.10; tables need only the standard library.
+matplotlib==3.11.2   # figs.py
+wandb==0.31.3        # wandb_log.py (optional: re-uploads runs to Weights & Biases)

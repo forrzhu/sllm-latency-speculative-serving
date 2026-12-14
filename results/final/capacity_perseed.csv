@@ -1,0 +1,269 @@
+exp,wl,cfg,rep,scope,tier,capacity90,rates
+main,prefill,B0,0,all,server,2.05,1:1.00 2:0.94 3:0.25 4:0.00
+main,prefill,B0,0,all,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,B0,0,ss,server,1.76,1:1.00 2:0.87 3:0.05 4:0.00
+main,prefill,B0,0,ss,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,B0,1,all,server,2.12,2:1.00 3:0.13 4:0.00
+main,prefill,B0,1,all,interactive,<2,2:0.01 3:0.00 4:0.00
+main,prefill,B0,1,ss,server,2.11,2:1.00 3:0.12 4:0.00
+main,prefill,B0,1,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,B0,2,all,server,2.08,2:0.97 3:0.01 4:0.00
+main,prefill,B0,2,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,B0,2,ss,server,2.05,2:0.94 3:0.00 4:0.00
+main,prefill,B0,2,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M1,0,all,server,2.02,1:1.00 2:0.92 3:0.14 4:0.00
+main,prefill,M1,0,all,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M1,0,ss,server,1.59,1:1.00 2:0.83 3:0.00 4:0.00
+main,prefill,M1,0,ss,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M1,1,all,server,2.10,2:1.00 3:0.03 4:0.00
+main,prefill,M1,1,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M1,1,ss,server,2.10,2:1.00 3:0.00 4:0.00
+main,prefill,M1,1,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M1,2,all,server,2.08,2:0.97 3:0.01 4:0.00
+main,prefill,M1,2,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M1,2,ss,server,2.05,2:0.94 3:0.00 4:0.00
+main,prefill,M1,2,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M2,0,all,server,<1,1:0.07 2:0.00 3:0.00 4:0.00
+main,prefill,M2,0,all,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M2,0,ss,server,<1,1:0.13 2:0.00 3:0.00 4:0.00
+main,prefill,M2,0,ss,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M2,1,all,server,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M2,1,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M2,1,ss,server,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M2,1,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M2,2,all,server,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M2,2,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M2,2,ss,server,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M2,2,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M3,0,all,server,2.06,1:1.00 2:0.94 3:0.33 4:0.00
+main,prefill,M3,0,all,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M3,0,ss,server,1.76,1:1.00 2:0.87 3:0.27 4:0.00
+main,prefill,M3,0,ss,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M3,1,all,server,2.13,2:1.00 3:0.21 4:0.01
+main,prefill,M3,1,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M3,1,ss,server,2.13,2:1.00 3:0.24 4:0.00
+main,prefill,M3,1,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M3,2,all,server,2.10,2:0.99 3:0.08 4:0.00
+main,prefill,M3,2,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M3,2,ss,server,2.08,2:0.98 3:0.00 4:0.00
+main,prefill,M3,2,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M3D,0,all,server,2.05,1:1.00 2:0.94 3:0.27 4:0.00
+main,prefill,M3D,0,all,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M3D,0,ss,server,1.76,1:1.00 2:0.87 3:0.18 4:0.00
+main,prefill,M3D,0,ss,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M3D,1,all,server,2.13,2:1.00 3:0.21 4:0.01
+main,prefill,M3D,1,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M3D,1,ss,server,2.13,2:1.00 3:0.23 4:0.00
+main,prefill,M3D,1,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M3D,2,all,server,2.10,2:0.99 3:0.08 4:0.00
+main,prefill,M3D,2,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M3D,2,ss,server,2.08,2:0.98 3:0.00 4:0.00
+main,prefill,M3D,2,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M4,0,all,server,<1,1:0.05 2:0.00 3:0.00 4:0.00
+main,prefill,M4,0,all,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M4,0,ss,server,<1,1:0.10 2:0.00 3:0.00 4:0.00
+main,prefill,M4,0,ss,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M4,1,all,server,<3,3:0.00 4:0.00
+main,prefill,M4,1,all,interactive,<3,3:0.00 4:0.00
+main,prefill,M4,1,ss,server,<3,3:0.00 4:0.00
+main,prefill,M4,1,ss,interactive,<3,3:0.00 4:0.00
+main,prefill,M4,2,all,server,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M4,2,all,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M4,2,ss,server,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M4,2,ss,interactive,<2,2:0.00 3:0.00 4:0.00
+main,prefill,M5N,0,all,server,1.60,1:1.00 2:0.83 3:0.01 4:0.00
+main,prefill,M5N,0,all,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,prefill,M5N,0,ss,server,1.33,1:1.00 2:0.70 3:0.00 4:0.00
+main,prefill,M5N,0,ss,interactive,<1,1:0.00 2:0.00 3:0.00 4:0.00
+main,decode,B0,0,all,server,>=8,2:1.00 4:1.00 6:1.00 8:1.00
+main,decode,B0,0,all,interactive,<2,2:0.01 4:0.00 6:0.00 8:0.00
+main,decode,B0,0,ss,server,>=8,2:1.00 4:1.00 6:1.00 8:1.00
+main,decode,B0,0,ss,interactive,<2,2:0.00 4:0.00 6:0.00 8:0.00
+main,decode,B0,1,all,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,B0,1,all,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,B0,1,ss,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,B0,1,ss,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,B0,2,all,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,B0,2,all,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,B0,2,ss,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,B0,2,ss,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,M1,0,all,server,>=8,2:1.00 4:1.00 6:1.00 8:1.00
+main,decode,M1,0,all,interactive,<2,2:0.01 4:0.00 6:0.00 8:0.00
+main,decode,M1,0,ss,server,>=8,2:1.00 4:1.00 6:1.00 8:1.00
+main,decode,M1,0,ss,interactive,<2,2:0.00 4:0.00 6:0.00 8:0.00
+main,decode,M1,1,all,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M1,1,all,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,M1,1,ss,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M1,1,ss,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,M1,2,all,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M1,2,all,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,M1,2,ss,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M1,2,ss,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,M2,0,all,server,>=6,2:0.99 4:1.00 6:0.99
+main,decode,M2,0,all,interactive,<2,2:0.00 4:0.00 6:0.00
+main,decode,M2,0,ss,server,>=6,2:1.00 4:1.00 6:1.00
+main,decode,M2,0,ss,interactive,<2,2:0.00 4:0.00 6:0.00
+main,decode,M2,1,all,server,>=6,4:1.00 6:1.00
+main,decode,M2,1,all,interactive,<4,4:0.00 6:0.00
+main,decode,M2,1,ss,server,>=6,4:1.00 6:1.00
+main,decode,M2,1,ss,interactive,<4,4:0.00 6:0.00
+main,decode,M2,2,all,server,>=6,4:1.00 6:1.00
+main,decode,M2,2,all,interactive,<4,4:0.00 6:0.00
+main,decode,M2,2,ss,server,>=6,4:1.00 6:1.00
+main,decode,M2,2,ss,interactive,<4,4:0.00 6:0.00
+main,decode,M3,0,all,server,>=8,2:1.00 4:1.00 6:1.00 8:1.00
+main,decode,M3,0,all,interactive,4.38,2:1.00 4:1.00 6:0.48 8:0.05
+main,decode,M3,0,ss,server,>=8,2:1.00 4:1.00 6:1.00 8:1.00
+main,decode,M3,0,ss,interactive,4.38,2:1.00 4:1.00 6:0.47 8:0.00
+main,decode,M3,1,all,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M3,1,all,interactive,4.83,4:1.00 6:0.76 8:0.06
+main,decode,M3,1,ss,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M3,1,ss,interactive,4.63,4:1.00 6:0.68 8:0.00
+main,decode,M3,2,all,server,>=8,4:1.00 6:1.00 8:0.98
+main,decode,M3,2,all,interactive,4.36,4:1.00 6:0.45 8:0.05
+main,decode,M3,2,ss,server,>=8,4:1.00 6:1.00 8:0.98
+main,decode,M3,2,ss,interactive,4.30,4:1.00 6:0.34 8:0.00
+main,decode,M3D,0,all,server,>=8,2:1.00 4:1.00 6:1.00 8:1.00
+main,decode,M3D,0,all,interactive,4.43,2:1.00 4:1.00 6:0.53 8:0.05
+main,decode,M3D,0,ss,server,>=8,2:1.00 4:1.00 6:1.00 8:1.00
+main,decode,M3D,0,ss,interactive,4.42,2:1.00 4:1.00 6:0.52 8:0.00
+main,decode,M3D,1,all,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M3D,1,all,interactive,4.76,4:1.00 6:0.74 8:0.07
+main,decode,M3D,1,ss,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M3D,1,ss,interactive,4.57,4:1.00 6:0.65 8:0.00
+main,decode,M3D,2,all,server,>=8,4:1.00 6:1.00 8:1.00
+main,decode,M3D,2,all,interactive,4.34,4:1.00 6:0.41 8:0.06
+main,decode,M3D,2,ss,server,>=8,4:1.00 6:1.00 8:0.99
+main,decode,M3D,2,ss,interactive,4.27,4:1.00 6:0.27 8:0.00
+main,decode,M4,0,all,server,6.11,2:1.00 4:1.00 6:0.94 8:0.21
+main,decode,M4,0,all,interactive,<2,2:0.81 4:0.10 6:0.00 8:0.01
+main,decode,M4,0,ss,server,6.00,2:1.00 4:1.00 6:0.90 8:0.00
+main,decode,M4,0,ss,interactive,<2,2:0.82 4:0.00 6:0.00 8:0.00
+main,decode,M4,1,all,server,4.80,4:1.00 6:0.75 8:0.21
+main,decode,M4,1,all,interactive,<4,4:0.11 6:0.04 8:0.01
+main,decode,M4,1,ss,server,4.63,4:1.00 6:0.68 8:0.00
+main,decode,M4,1,ss,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,M4,2,all,server,5.44,4:1.00 6:0.86 8:0.28
+main,decode,M4,2,all,interactive,<4,4:0.11 6:0.01 8:0.02
+main,decode,M4,2,ss,server,5.33,4:1.00 6:0.85 8:0.08
+main,decode,M4,2,ss,interactive,<4,4:0.00 6:0.00 8:0.00
+main,decode,M5N,0,all,server,4.42,2:1.00 4:1.00 6:0.52 8:0.06
+main,decode,M5N,0,all,interactive,<2,2:0.19 4:0.01 6:0.00 8:0.00
+main,decode,M5N,0,ss,server,4.29,2:1.00 4:1.00 6:0.30 8:0.00
+main,decode,M5N,0,ss,interactive,<2,2:0.08 4:0.00 6:0.00 8:0.00
+main,trace,B0,0,all,server,3.39,3:0.99 5:0.51 7:0.05
+main,trace,B0,0,all,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,B0,0,ss,server,3.29,3:1.00 5:0.30 7:0.04
+main,trace,B0,0,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,B0,1,all,server,5.08,3:1.00 5:0.93 7:0.22
+main,trace,B0,1,all,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,B0,1,ss,server,4.33,3:1.00 5:0.85 7:0.15
+main,trace,B0,1,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,B0,2,all,server,4.54,3:0.98 5:0.88 7:0.04
+main,trace,B0,2,all,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,B0,2,ss,server,4.03,3:0.96 5:0.85 7:0.00
+main,trace,B0,2,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M1,0,all,server,3.38,3:1.00 5:0.48 7:0.02
+main,trace,M1,0,all,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M1,0,ss,server,3.28,3:1.00 5:0.29 7:0.00
+main,trace,M1,0,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M1,1,all,server,5.00,3:1.00 5:0.90 7:0.19
+main,trace,M1,1,all,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M1,1,ss,server,3.99,3:1.00 5:0.80 7:0.12
+main,trace,M1,1,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M1,2,all,server,4.43,3:0.97 5:0.87 7:0.04
+main,trace,M1,2,all,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M1,2,ss,server,3.76,3:0.94 5:0.84 7:0.00
+main,trace,M1,2,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M2,0,all,server,<5,5:0.00 7:0.00
+main,trace,M2,0,all,interactive,<5,5:0.00 7:0.00
+main,trace,M2,0,ss,server,<5,5:0.00 7:0.00
+main,trace,M2,0,ss,interactive,<5,5:0.00 7:0.00
+main,trace,M2,1,all,server,<3,3:0.23 5:0.05 7:0.00
+main,trace,M2,1,all,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M2,1,ss,server,<3,3:0.21 5:0.06 7:0.00
+main,trace,M2,1,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M2,2,all,server,<3,3:0.08 5:0.00 7:0.01
+main,trace,M2,2,all,interactive,<3,3:0.01 5:0.00 7:0.00
+main,trace,M2,2,ss,server,<3,3:0.09 5:0.00 7:0.00
+main,trace,M2,2,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M3,0,all,server,3.73,3:1.00 5:0.73 7:0.07
+main,trace,M3,0,all,interactive,<3,3:0.83 5:0.04 7:0.01
+main,trace,M3,0,ss,server,3.61,3:1.00 5:0.67 7:0.00
+main,trace,M3,0,ss,interactive,<3,3:0.89 5:0.04 7:0.00
+main,trace,M3,1,all,server,5.24,3:1.00 5:0.99 7:0.20
+main,trace,M3,1,all,interactive,<3,3:0.83 5:0.01 7:0.00
+main,trace,M3,1,ss,server,5.20,3:1.00 5:0.98 7:0.12
+main,trace,M3,1,ss,interactive,<3,3:0.73 5:0.00 7:0.00
+main,trace,M3,2,all,server,5.20,3:1.00 5:0.99 7:0.08
+main,trace,M3,2,all,interactive,<3,3:0.43 5:0.23 7:0.02
+main,trace,M3,2,ss,server,5.19,3:1.00 5:0.99 7:0.00
+main,trace,M3,2,ss,interactive,<3,3:0.39 5:0.09 7:0.00
+main,trace,M3D,0,all,server,3.72,3:1.00 5:0.72 7:0.07
+main,trace,M3D,0,all,interactive,<3,3:0.83 5:0.04 7:0.01
+main,trace,M3D,0,ss,server,3.60,3:1.00 5:0.67 7:0.00
+main,trace,M3D,0,ss,interactive,<3,3:0.87 5:0.04 7:0.00
+main,trace,M3D,1,all,server,5.24,3:1.00 5:0.99 7:0.21
+main,trace,M3D,1,all,interactive,<3,3:0.84 5:0.01 7:0.00
+main,trace,M3D,1,ss,server,5.19,3:1.00 5:0.98 7:0.10
+main,trace,M3D,1,ss,interactive,<3,3:0.74 5:0.00 7:0.00
+main,trace,M3D,2,all,server,5.19,3:1.00 5:0.99 7:0.08
+main,trace,M3D,2,all,interactive,<3,3:0.43 5:0.24 7:0.02
+main,trace,M3D,2,ss,server,5.18,3:1.00 5:0.99 7:0.00
+main,trace,M3D,2,ss,interactive,<3,3:0.38 5:0.09 7:0.00
+main,trace,M4,0,all,server,<3,3:0.24 5:0.02 7:0.00
+main,trace,M4,0,all,interactive,<3,3:0.02 5:0.00 7:0.00
+main,trace,M4,0,ss,server,<3,3:0.18 5:0.03 7:0.00
+main,trace,M4,0,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M4,1,all,server,<3,3:0.27 5:0.00 7:0.00
+main,trace,M4,1,all,interactive,<3,3:0.02 5:0.00 7:0.00
+main,trace,M4,1,ss,server,<3,3:0.27 5:0.00 7:0.00
+main,trace,M4,1,ss,interactive,<3,3:0.01 5:0.00 7:0.00
+main,trace,M4,2,all,server,<3,3:0.09 5:0.00 7:0.01
+main,trace,M4,2,all,interactive,<3,3:0.01 5:0.00 7:0.00
+main,trace,M4,2,ss,server,<3,3:0.11 5:0.00 7:0.00
+main,trace,M4,2,ss,interactive,<3,3:0.00 5:0.00 7:0.00
+main,trace,M5N,0,all,server,3.19,3:0.98 5:0.18 7:0.01
+main,trace,M5N,0,all,interactive,<3,3:0.02 5:0.00 7:0.00
+main,trace,M5N,0,ss,server,3.19,3:0.99 5:0.06 7:0.00
+main,trace,M5N,0,ss,interactive,<3,3:0.03 5:0.00 7:0.00
+E1,decode,B0,0,all,server,7.31,5:1.00 6:1.00 7:1.00 8:0.68
+E1,decode,B0,0,all,interactive,<5,5:0.00 6:0.00 7:0.00 8:0.00
+E1,decode,B0,0,ss,server,7.20,5:1.00 6:1.00 7:1.00 8:0.51
+E1,decode,B0,0,ss,interactive,<5,5:0.00 6:0.00 7:0.00 8:0.00
+E1,decode,B0,1,all,server,7.34,6:1.00 7:1.00 8:0.70
+E1,decode,B0,1,all,interactive,<6,6:0.00 7:0.00 8:0.00
+E1,decode,B0,1,ss,server,7.23,6:1.00 7:1.00 8:0.56
+E1,decode,B0,1,ss,interactive,<6,6:0.00 7:0.00 8:0.00
+E1,decode,B0,2,all,server,>=8,6:1.00 7:1.00 8:0.90
+E1,decode,B0,2,all,interactive,<6,6:0.00 7:0.00 8:0.00
+E1,decode,B0,2,ss,server,7.65,6:1.00 7:1.00 8:0.85
+E1,decode,B0,2,ss,interactive,<6,6:0.00 7:0.00 8:0.00
+E1,decode,M1,1,all,server,7.34,7:1.00 8:0.71
+E1,decode,M1,1,all,interactive,<7,7:0.00 8:0.00
+E1,decode,M1,1,ss,server,7.23,7:1.00 8:0.56
+E1,decode,M1,1,ss,interactive,<7,7:0.00 8:0.00
+E1,decode,M3,0,all,server,7.18,5:1.00 6:1.00 7:1.00 8:0.46
+E1,decode,M3,0,all,interactive,<5,5:0.76 6:0.25 7:0.05 8:0.01
+E1,decode,M3,0,ss,server,7.14,5:1.00 6:1.00 7:1.00 8:0.29
+E1,decode,M3,0,ss,interactive,<5,5:0.71 6:0.09 7:0.00 8:0.00
+E1,decode,M3,1,all,server,7.13,6:1.00 7:0.97 8:0.46
+E1,decode,M3,1,all,interactive,<6,6:0.30 7:0.02 8:0.03
+E1,decode,M3,1,ss,server,7.07,6:1.00 7:0.95 8:0.31
+E1,decode,M3,1,ss,interactive,<6,6:0.23 7:0.00 8:0.00
+E1,decode,M3,2,all,server,7.22,6:1.00 7:0.98 8:0.62
+E1,decode,M3,2,all,interactive,<6,6:0.30 7:0.03 8:0.02
+E1,decode,M3,2,ss,server,7.13,6:1.00 7:0.97 8:0.41
+E1,decode,M3,2,ss,interactive,<6,6:0.17 7:0.00 8:0.00
+E1,decode,M3D,0,all,server,6.34,5:1.00 6:1.00 8:0.42 9:0.13 10:0.08 12:0.04
+E1,decode,M3D,0,all,interactive,<5,5:0.77 6:0.28 8:0.01 9:0.01 10:0.01 12:0.00
+E1,decode,M3D,0,ss,server,6.26,5:1.00 6:1.00 8:0.22 9:0.00 10:0.00 12:0.00
+E1,decode,M3D,0,ss,interactive,<5,5:0.70 6:0.12 8:0.00 9:0.00 10:0.00 12:0.00
+E1,decode,M3D,1,all,server,7.18,6:1.00 7:1.00 8:0.44
+E1,decode,M3D,1,all,interactive,<6,6:0.25 7:0.02 8:0.03
+E1,decode,M3D,1,ss,server,7.14,6:1.00 7:1.00 8:0.26
+E1,decode,M3D,1,ss,interactive,<6,6:0.16 7:0.00 8:0.00
+E1,decode,M3D,2,all,server,7.29,6:1.00 7:1.00 8:0.66
+E1,decode,M3D,2,all,interactive,<6,6:0.32 7:0.03 8:0.02
+E1,decode,M3D,2,ss,server,7.18,6:1.00 7:1.00 8:0.46
+E1,decode,M3D,2,ss,interactive,<6,6:0.17 7:0.00 8:0.00
