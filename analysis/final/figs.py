@@ -63,10 +63,11 @@ def fig_spec_speedup():
     save(fig, "fig_spec_speedup")
 
 def fig_attainment():
-    """Server attainment on the three workloads. Long answers come from the 240 s runs (steady-state arrivals),
-    because in 60 s windows every configuration stays near 1.0 and the panel shows nothing."""
+    """Server attainment on the three workloads, steady-state arrivals only (the same numbers as the text and
+    capacity_perseed.csv). Long answers come from the 240 s runs, because in 60 s windows every configuration
+    stays near 1.0 and the panel shows nothing."""
     R = rd("out/points2.csv")
-    main = [r for r in R if r["exp"] == "main" and r["scope"] == "all" and r["coloc"] == 1]
+    main = [r for r in R if r["exp"] == "main" and r["scope"] == "ss" and r["coloc"] == 1]
     e1 = [r for r in R if r["exp"] == "E1" and r["scope"] == "ss" and r["coloc"] == 1 and r["rate"] <= 8]
     fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.6), sharey=True)
     panels = ((e1, "decode", "Long answers (240 s runs)"), (main, "prefill", "Long prompts (60 s runs)"),
@@ -88,8 +89,8 @@ def fig_attainment():
     axs[0].set_ylabel("Share of requests meeting\nTTFT 2 s and TPOT 100 ms")
     h, l = axs[1].get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=4, fontsize=7, bbox_to_anchor=(0.5, 1.09))
-    fig.text(0.0, -0.17, "Long answers: 240 s arrival window, steady-state arrivals (60-210 s); chunked prefill only seed 1 at 7-8 req/s.\n"
-             "Long prompts and trace: 60 s arrival windows. Each point is one seed; lines join seed means.",
+    fig.text(0.0, -0.17, "Steady-state arrivals only: 60-210 s of the 240 s runs (long answers; chunked prefill only seed 1 at 7-8 req/s)\n"
+             "and 20-50 s of the 60 s runs (long prompts, trace). Each point is one seed; lines join seed means.",
              fontsize=7, color=INK2)
     save(fig, "fig_attainment_main")
 
