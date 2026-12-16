@@ -33,7 +33,7 @@ COMS E6998-008 Scaling LLMs (Fall 2026), final project.
 |---|---|
 | Repository | https://github.com/forrzhu/sllm-latency-speculative-serving |
 | Paper | [`deliverables/`](deliverables/) (added by Dec 18) |
-| Presentation | [Slides (PDF)](deliverables/T8_SLLM_Final_Presentation.pdf), [PowerPoint with speaker notes](deliverables/T8_SLLM_Final_Presentation.pptx) (Dec 16 talk) |
+| Presentation | [Slides (PDF)](deliverables/T8_SLLM_Final_Presentation.pdf), [PowerPoint](deliverables/T8_SLLM_Final_Presentation.pptx) (Dec 16 talk) |
 | Experiment tracking | [W&B results dashboard](https://forge.coreweave.com/wandb/forrest-zhu-columbia-university/SLLM-final-project-Latency-Constrained-LLM-Serving-with-Speculative-Decoding/reports/Latency-constrained-LLM-serving-on-two-A40-GPUs:-speculative-decoding,-chunked-prefill-and-prefill-decode-disaggregation--VmlldzoxODQ0MzMzMQ==) (one run per measured point, interactive charts, data-quality tags) |
 | All findings with numbers | [RESULTS.md](RESULTS.md) |
 
