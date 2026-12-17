@@ -21,19 +21,21 @@ COMS E6998-008 Scaling LLMs (Fall 2026), final project.
 
 ## Team
 
-- **Team:** Group 8 (Team ID to be confirmed)
+- **Team:** T08
 - **Theme:** Serving architectures, co-located vs. disaggregated (theme 5), with speculative decoding (theme 8)
 - **Members:** Forrest Zhu (UNI fz2426, [@forrzhu](https://github.com/forrzhu))
-- **Contribution statement:** Forrest Zhu (sole member): literature taxonomy, serving
-  infrastructure, correctness checks, experiments, analysis, paper and presentation.
+- **Contribution statement:** Forrest Zhu (UNI fz2426) is the sole member and did all of the
+  work: the literature survey and the comparison of the core papers; the serving setup and
+  correctness checks; the load generator and the experiment design; all experiments; the
+  analysis, figures and W&B dashboard; and the paper and the presentation.
 
 ## Links
 
 | | |
 |---|---|
 | Repository | https://github.com/forrzhu/sllm-latency-speculative-serving |
-| Paper | [`deliverables/`](deliverables/) (added by Dec 18) |
-| Presentation | [Slides (PDF)](deliverables/T8_SLLM_Final_Presentation.pdf), [PowerPoint](deliverables/T8_SLLM_Final_Presentation.pptx) (Dec 16 talk) |
+| Paper | [Final paper (PDF)](deliverables/T08_SLLM_Final_Paper.pdf) |
+| Presentation | [Slides (PDF)](deliverables/T08_SLLM_Final_Presentation.pdf), [PowerPoint](deliverables/T08_SLLM_Final_Presentation.pptx) (Dec 16 talk) |
 | Experiment tracking | [W&B results dashboard](https://forge.coreweave.com/wandb/forrest-zhu-columbia-university/SLLM-final-project-Latency-Constrained-LLM-Serving-with-Speculative-Decoding/reports/Latency-constrained-LLM-serving-on-two-A40-GPUs:-speculative-decoding,-chunked-prefill-and-prefill-decode-disaggregation--VmlldzoxODQ0MzMzMQ==) (one run per measured point, interactive charts, data-quality tags) |
 | All findings with numbers | [RESULTS.md](RESULTS.md) |
 
@@ -266,13 +268,13 @@ long-window run lost its load client; they are kept but flagged (`leftover` colu
 ## 8. AI tool use
 
 I used Claude Code (Anthropic) as a coding and writing assistant. The research questions, the
-experiment design and the conclusions are my own, and I reviewed everything it produced.
+experiment design and the conclusions are my own.
 
-| Task | What it was used for |
-|---|---|
-| Code | Writing and debugging the load generator, launch scripts and analysis and plotting scripts |
-| Experiments | Running and monitoring the experiment queues I defined on the GPU machines |
-| Writing | Drafting and editing the README, the results summary, the paper and the slides |
+| Tool | What I used it for | Where | How I checked it |
+|---|---|---|---|
+| Claude Code | Writing and debugging the load generator, launch scripts and analysis and plotting scripts | `pilot_client/`, `launch/`, `quick/`, `analysis/` | Unit tests (`pytest tests`) and the pre-run correctness checks in `gates/` |
+| Claude Code | Running and monitoring the experiment queues I defined on the GPU machines | `experiments/` | Checked each run's success count and logs; flagged runs are excluded (§7) |
+| Claude Code | Drafting and editing text | `README.md`, `RESULTS.md`, `deliverables/` | Every number regenerated from the raw per-request records by `analysis/final/`; I reviewed and edited all text |
 
 ## 9. License and citation
 
