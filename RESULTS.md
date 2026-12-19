@@ -158,9 +158,9 @@ the tables are in `results/final/`. Seeds are reported separately as seed 0 / 1 
   180 MB, a long answer about 38 MB. This limit decides the long-prompt and trace points. Without speculation (P/D), every point with demand ≤0.68 meets the target (≥0.99); with
   EAGLE-3 on the decode GPU (P/D + EAGLE-3) the same points reach only 0.75–0.94, because speculation is
   slower on one busy decode GPU (0.63× at 6 req/s). Every point with demand ≥1.15 fails (≤0.27). Capacity ≈ bandwidth ÷ KV bytes per request.
-- **On long prompts P/D misses the Server target even with no load**: median TTFT with no other
-  requests is 1.84–1.95 s (co-located 0.55 s), i.e. 0.55 s prefill + about 1.3 s transfer. This
-  follows from arithmetic, without a load test.
+- **On long prompts P/D uses almost the whole first-token target even with no load**: median TTFT
+  with no other requests is 1.84–1.95 s (target 2 s; co-located 0.55 s), i.e. 0.55 s prefill + about
+  1.3 s transfer. At 1 req/s only 10–13% of requests are on target.
 - **Long answers at 8 req/s, rerun with a restart before each run (no leftover transfers):** steady
   Server attainment 0.66 / 0.42 / 1.00. Unstable even without contamination. Two limits meet here.
   By the bandwidth model, demand is about 0.9 of the link. And the single decode GPU is asked for
