@@ -76,7 +76,7 @@ the tables are in `results/final/`. Seeds are reported separately as seed 0 / 1 
   1 req/s; decimals are interpolated within a step and only say which step the capacity falls in.
 - With a tight target (50 ms) speculation wins one step, with a medium target (75 ms) the baseline
   wins one step, and at the Server target (100 ms) both are near 7. But at 8 req/s the paired
-  attainment difference baseline − EAGLE-3 is +0.22 / +0.25 / +0.44, the same sign in every seed and above the
+  attainment difference baseline − EAGLE-3 is +0.22 / +0.25 / +0.43, the same sign in every seed and above the
   noise floor. EAGLE-3's backlog already grows faster at 7 req/s (§1.2), so a longer window would likely
   separate the two at 7 req/s as well; we did not run one.
 

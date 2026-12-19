@@ -1,246 +1,277 @@
-# Latency-Constrained LLM Serving with Speculative Decoding
+# SLLM Final Project: Latency-Constrained LLM Serving with Speculative Decoding
 
-COMS E6998-008 Scaling LLMs (Fall 2026), final project.
+> **Course:** COMS E6998-008 Scaling LLMs: Systems, Optimization, and Emerging Paradigms, Columbia University  
+> **Semester:** Fall 2026  
+> **Instructor:** Dr. Kaoutar El Maghraoui
 
-![What each method changes in the GPU's sequence of steps](figures/final/fig_overview.png)
+With one request at a time, EAGLE-3 speculative decoding generated each token **1.98× faster**. With long answers at 8 requests per second it was **slower than no speculation**: 29–41% of its requests met the latency target, against 51–85% for the baseline. [See the results](#4-results) or [recompute the second one on a CPU](#71-quickstart-headline-result).
 
-**Key results** (Qwen3-8B, vLLM 0.32, two A40 GPUs; details in [§4](#4-results) and [RESULTS.md](RESULTS.md))
-
-- **Speculative decoding helps only while the decode batch is small.** EAGLE-3 is 1.98× faster per
-  token with one request in flight, 1.45× with 32 and about 1× from 96 on. With long answers on two
-  GPUs it turns slower between 6 and 7 requests per second (0.83–0.88× at 7–8 req/s, every seed); at
-  8 req/s the baseline meets the latency target for 0.22–0.44 more of the requests.
-- **It still pays when prompts dominate.** With long prompts it stays 1.2–1.5× faster per token, and
-  on a real conversation trace at 5 req/s it meets the target for 0.14–0.37 more of the requests.
-- **Prefill/decode disaggregation hits two limits here.** The KV cache moved between the GPUs at
-  about 350 MB/s (over TCP), so a 3k-token prompt misses the 2 s first-token target even with no
-  other load; with long answers the single decode GPU cannot produce tokens as fast as they are
-  requested at 8 req/s.
-
-![Per-token speed-up from speculative decoding against the decode batch](figures/final/fig_spec_speedup.png)
+![GPU timelines of four serving methods: the baseline, chunked prefill, speculative decoding and prefill/decode disaggregation](figures/final/paper_overview.png)
 
 ## Team
 
-- **Team:** T08
-- **Theme:** Serving architectures, co-located vs. disaggregated (theme 5), with speculative decoding (theme 8)
-- **Members:** Forrest Zhu (UNI fz2426, [@forrzhu](https://github.com/forrzhu))
-- **Contribution statement:** Forrest Zhu (UNI fz2426) is the sole member and did all of the
-  work: the literature survey and the comparison of the core papers; the serving setup and
-  correctness checks; the load generator and the experiment design; all experiments; the
-  analysis, figures and W&B dashboard; and the paper and the presentation.
+**Team ID:** T08
+
+| Member | UNI | GitHub | Theme |
+| --- | --- | --- | --- |
+| Forrest Zhu | fz2426 | [@forrzhu](https://github.com/forrzhu) | Serving architectures, co-located vs. disaggregated (theme 5), with speculative decoding (theme 8) |
+
+**Contribution statement.** Forrest Zhu (UNI fz2426) is the sole member and did all of the work: the literature survey and the comparison of the core papers; the serving setup and correctness checks; the load generator and the experiment design; all experiments; the analysis, figures and W&B dashboard; and the paper and the presentation.
 
 ## Links
 
-| | |
-|---|---|
-| Repository | https://github.com/forrzhu/sllm-latency-speculative-serving |
-| Paper | [Final paper (PDF)](deliverables/T08_SLLM_Final_Paper.pdf) |
-| Presentation | [Slides (PDF)](deliverables/T08_SLLM_Final_Presentation.pdf), [PowerPoint](deliverables/T08_SLLM_Final_Presentation.pptx) (Dec 16 talk) |
-| Experiment tracking | [W&B results dashboard](https://forge.coreweave.com/wandb/forrest-zhu-columbia-university/SLLM-final-project-Latency-Constrained-LLM-Serving-with-Speculative-Decoding/reports/Latency-constrained-LLM-serving-on-two-A40-GPUs:-speculative-decoding,-chunked-prefill-and-prefill-decode-disaggregation--VmlldzoxODQ0MzMzMQ==) (one run per measured point, interactive charts, data-quality tags) |
+| Item | Link |
+| --- | --- |
+| GitHub repository | [forrzhu/sllm-latency-speculative-serving](https://github.com/forrzhu/sllm-latency-speculative-serving) |
+| Final paper | [PDF](deliverables/T08_SLLM_Final_Paper.pdf) |
+| Final presentation | [PDF](deliverables/T08_SLLM_Final_Presentation.pdf) · [PowerPoint](deliverables/T08_SLLM_Final_Presentation.pptx) |
+| Experiment tracking | [W&B results dashboard][wandb] |
 | All findings with numbers | [RESULTS.md](RESULTS.md) |
 
-## 1. Theme and questions
+## 1. Theme and Questions
 
-A small LLM service on a fixed GPU budget has to process new prompts (prefill) and generate tokens
-for requests already running (decode) on the same hardware, under latency targets for the first
-token and for every later token. Chunked prefill, prefill/decode (P/D) disaggregation and
-speculative decoding each change that balance. We compare them on one machine with one model.
+An LLM service processes new prompts (prefill) and generates tokens for running requests (decode) on the same GPUs, under latency targets for the first token and for every later token. Chunked prefill, prefill/decode (P/D) disaggregation and speculative decoding each change that balance. We compare them with one model on two GPUs.
 
-- **Q1.** Under fixed time-to-first-token (TTFT) and time-per-output-token (TPOT) targets, which
-  configuration serves the highest request rate, and how does that depend on the workload?
-- **Q2.** Why: how much of the difference comes from prefill–decode interference, KV-cache
-  transfer, and the cost of speculative verification as the batch grows?
+- **Q1.** Under fixed targets for time to first token (TTFT) and time per output token (TPOT), which configuration serves the highest request rate, and how does that depend on the workload?
+- **Q2.** How much of the difference comes from prefill–decode interference, KV-cache transfer, and the cost of checking draft tokens as the batch grows?
 
-**Changes since the proposal.**
+**Changes since the proposal**
 
-- P/D uses vLLM's NIXL connector instead of Mooncake, which failed under load in the mid-point runs.
-- Two configurations were added: load-aware EAGLE-3, which lowers the draft length as the batch grows (vLLM's
-  batch-size schedule, with thresholds I calibrated in a closed-loop sweep; the idea follows
-  SmartSpec), and n-gram speculation without a draft model.
-- Latency targets are the published MLPerf targets for Llama-3.1-8B instead of targets calibrated on
-  our own data.
-- The workloads are synthetic long-prompt and long-answer mixes plus the Azure conversation trace,
-  with fixed output lengths so every configuration does identical work.
-- Not run, for time and budget: the four-GPU split study, warm-prefix sensitivity and tuning of the
-  chunk budget.
+| Change | Reason |
+| --- | --- |
+| P/D uses vLLM's NIXL connector instead of Mooncake | Mooncake failed under load in the mid-point runs |
+| Added load-aware EAGLE-3 and n-gram speculation | To test whether a shorter draft at high load avoids the slowdown, and whether a draft model is needed |
+| Latency targets are MLPerf's for Llama-3.1-8B | Published targets instead of ones calibrated on our own data |
+| Synthetic long-prompt and long-answer workloads plus the Azure conversation trace, with fixed output lengths | Every configuration does identical work |
+| Not run: four-GPU splits, warm-prefix sensitivity, chunk-budget tuning | Time and budget |
 
-## 2. Map of the field
+## 2. Map of the Field
 
 | Category | Problem it addresses | Core papers |
-|---|---|---|
+| --- | --- | --- |
 | Dynamic batching and paged KV memory | Batching requests of different lengths without wasting KV memory | vLLM / PagedAttention (Kwon et al., SOSP 2023); SGLang (Zheng et al., 2024) |
 | Interference-aware scheduling | Long prefills stall token generation for running requests | Sarathi-Serve (Agrawal et al., OSDI 2024) |
 | Phase separation and KV movement | Prefill and decode compete for one GPU; moving KV between GPUs costs bandwidth | DistServe (Zhong et al., OSDI 2024); Mooncake (Qin et al., FAST 2025); Strata (Xie et al., OSDI 2026) |
 | Latency-target-aware scheduling | Serving to per-request latency targets with uncertain output lengths | JITServe (Zhang et al., NSDI 2026) |
-| Speculative decoding | Generating several tokens per target-model step | Speculative sampling (Leviathan et al., ICML 2023); EAGLE-3 (Li et al., NeurIPS 2025); SmartSpec, later TurboSpec: draft length chosen from load (Liu et al., arXiv 2406.14066, 2024); Liu et al., "Performance or Illusion?" (MLSys 2026) |
+| Speculative decoding | Generating several tokens per target-model step | Speculative sampling (Leviathan et al., ICML 2023); EAGLE-3 (Li et al., NeurIPS 2025); SmartSpec, later TurboSpec (Liu et al., arXiv 2406.14066, 2024); "Performance or Illusion?" (Liu et al., MLSys 2026) |
 
-## 3. Methods and setup
+## 3. Methods and Setup
 
-| Method | Category | Why it was chosen | Implementation and version | ID in data |
-|---|---|---|---|---|
-| **Baseline** | Dynamic batching | Reference: two independent replicas, one per GPU, each receiving half of the requests; chunked prefill off | vLLM 0.32.0 | `B0` |
-| **Chunked prefill** | Interference-aware scheduling | Long prompts are processed in 2,048-token pieces mixed with decoding, so they do not stall running requests | vLLM 0.32.0, `--max-num-batched-tokens 2048` | `M1` |
-| **EAGLE-3** speculative decoding | Speculative decoding | Chunked prefill + EAGLE-3: a small draft head proposes 3 tokens and the 8B model checks them in one step; the output is unchanged | vLLM 0.32.0 with `RedHatAI/Qwen3-8B-speculator.eagle3` | `M3` |
-| **Load-aware EAGLE-3** | Speculative decoding | Tests whether lowering the draft length at large batches avoids the slowdown, as SmartSpec proposes: 3 draft tokens up to 56 running requests, 2 at 57–80, none above 80 (thresholds from my closed-loop calibration) | vLLM 0.32.0 batch-size schedule (`num_speculative_tokens_per_batch_size`), [`experiments/m3d_spec.json`](experiments/m3d_spec.json) | `M3D` |
-| **P/D** disaggregation | Phase separation | GPU 0 only runs prefill, GPU 1 only decodes; the KV cache is sent between them | vLLM 0.32.0 NixlConnector, NIXL 1.4.1 | `M2` |
-| **P/D + EAGLE-3** | Phase separation + speculative decoding | Speculation on an isolated decode GPU | P/D with the EAGLE-3 settings above | `M4` |
-| **n-gram** speculation | Speculative decoding | Prompt lookup, no draft model; one seed, untuned | vLLM 0.32.0 `ngram`, 3 tokens, lookup 2–4 | `M5N` |
+| Method | Category | What it does and why it was chosen | Implementation | ID in data |
+| --- | --- | --- | --- | --- |
+| **Baseline** | Dynamic batching | Reference: one full copy of the model per GPU, each serving half of the requests | vLLM 0.32.0, chunked prefill off | `B0` |
+| **Chunked prefill** | Interference-aware scheduling | Cuts long prompts into 2,048-token pieces so they do not stall running requests | `--max-num-batched-tokens 2048` | `M1` |
+| **EAGLE-3** | Speculative decoding | Chunked prefill plus a small draft model that proposes 3 tokens; the 8B model checks them in one step | `RedHatAI/Qwen3-8B-speculator.eagle3` | `M3` |
+| **Load-aware EAGLE-3** | Speculative decoding | Drafts 3 tokens up to 56 running requests, 2 at 57–80 and none above, to avoid the slowdown at large batches (the idea follows SmartSpec) | vLLM's batch-size schedule with [thresholds I calibrated](experiments/m3d_spec.json) | `M3D` |
+| **P/D** | Phase separation | GPU 0 only runs prefill, GPU 1 only decodes; the KV cache is sent between them | NixlConnector, NIXL 1.4.1 | `M2` |
+| **P/D + EAGLE-3** | Phase separation, speculative decoding | Tests speculation on an isolated decode GPU | Both settings above | `M4` |
+| **n-gram** | Speculative decoding | Drafts by prompt lookup, without a draft model; one seed, untuned | vLLM `ngram`, 3 tokens | `M5N` |
 
-The IDs in the last column name the configurations in the CSV files, the per-request records and the
-W&B runs; the rest of this README uses the names.
+The IDs name the configurations in the CSV files and W&B runs. The text uses the names.
 
-**Setup** (identical for every configuration):
+- **Model.** [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) with BF16 weights and the [EAGLE-3 draft model](https://huggingface.co/RedHatAI/Qwen3-8B-speculator.eagle3), both Apache-2.0. Revisions are pinned in [Section 7.3](#73-models-and-data).
+- **Workloads.** *Long prompts* (about 3,072 input / 128 output tokens), *long answers* (about 256 / 512) and a *conversation trace* with the arrival times and lengths of the Azure LLM inference trace.
+- **Latency target.** First token within 2 s and a mean TPOT of at most 100 ms. *On target* is the share of scheduled requests that meet both; failed requests count as misses.
+- **Hardware.** Two NVIDIA A40 48 GB GPUs in one cloud machine, connected by PCIe without NVLink. Every configuration uses both GPUs.
+- **Runs.** 185 runs of 60 s across all configurations, 34 runs of 240 s on long answers and 4 P/D reruns, about 51 A40 GPU-hours in total.
 
-- **Model:** `Qwen/Qwen3-8B` bf16, revision `b968826d9c46dd6066d109eabc6255188de91218` (Apache-2.0).
-  Draft: `RedHatAI/Qwen3-8B-speculator.eagle3`, revision `08610ffa01dd9f16731fe8f627b85905b6aa51c4` (Apache-2.0).
-- **Data:** *long prompts* (about 3,072 input / 128 output tokens) and *long answers* (about 256
-  input / 512 output tokens), both cut from `ccdv/arxiv-summarization` articles (no license is stated
-  on the dataset page; the text is not redistributed here, see [`corpus/SOURCE.md`](corpus/SOURCE.md));
-  *trace*: arrival times and lengths from the Azure LLM inference conversation trace 2023
-  (CC-BY-4.0) with UltraChat 200k conversations as text (MIT).
-- **Software:** container `vllm/vllm-openai:v0.32.0-cu129`, NIXL 1.4.1 for P/D; client in Python
-  with `aiohttp` 3.14.5 ([`requirements.txt`](requirements.txt)).
-- **Hardware:** 2× NVIDIA A40 48 GB in one cloud machine (PCIe, no NVLink, GPUs on different CPU
-  sockets).
-- **Fixed settings:** greedy decoding (temperature 0), prefix caching off, 120 s client timeout;
-  all server flags are in [`launch/final.env`](launch/final.env). Every configuration uses both GPUs.
-- **Samples and seeds:** open-loop Poisson arrivals. Main grid: 60 s arrival window, 7
-  configurations × 3 workloads × 4 rates × 3 seeds (185 runs). Long-window test: 240 s window on
-  long answers at 5–8 req/s (34 valid runs). P/D reruns: 4 runs. Arrival-seed offsets 0 / 500 /
-  2500 for seeds 0 / 1 / 2 ([`quick/final_sweep.sh`](quick/final_sweep.sh)). Within a seed, the
-  co-located configurations see identical prompts and arrival times.
-- **Metrics:** TTFT; mean TPOT per request (excluding the first token, as in DistServe); longest
-  pause between two tokens of a request; attainment = share of scheduled requests meeting both
-  targets, with failures counted as misses; capacity = highest rate with ≥90% attainment
-  (DistServe's goodput).
-- **Compute used:** about 25.5 machine-hours of 2× A40 = about 51 A40 GPU-hours.
+<details>
+<summary>Exact settings, seeds and metric definitions</summary>
+
+- **Software.** Container `vllm/vllm-openai:v0.32.0-cu129`, NIXL 1.4.1 for P/D. The client is Python with `aiohttp` 3.14.5 ([`requirements.txt`](requirements.txt)).
+- **Fixed settings.** Greedy decoding (temperature 0), prefix caching off, 120 s client timeout. All server flags are in [`launch/final.env`](launch/final.env).
+- **Arrivals and seeds.** Requests arrive at random (Poisson) at a fixed average rate, whether or not earlier ones have finished. Arrival-seed offsets are 0 / 500 / 2500 for seeds 0 / 1 / 2 ([`quick/final_sweep.sh`](quick/final_sweep.sh)). Within a seed, the configurations that run both phases on each GPU see identical prompts and arrival times.
+- **TTFT** runs from the scheduled arrival to the first token. **TPOT** is the mean time per output token of a request after its first token, as in DistServe.
+- **Longest pause** is the longest gap between two consecutive outputs of a request.
+- **Capacity** is the highest request rate with at least 90% of requests on target (DistServe's goodput).
+
+</details>
 
 ## 4. Results
 
-Every seed is reported separately and compared on identical arrivals. Differences smaller than the
-A/A noise floor (two identical systems: 7% on medians, 0.07 on attainment) are treated as noise.
+**Speculative decoding against the baseline.** Ranges cover three seeds. Differences below the measured noise (7% on medians, 7 points on the share on target) are not counted as effects.
 
-| # | Finding | Evidence |
-|---|---|---|
-| 1 | Speculation's per-token gain falls with the decode batch: 1.98× with 1 request in flight, 1.45× with 32, about 1× (0.91–0.97 for 1–3 draft tokens) with 96–128 (closed loop, same engine). It turns into a loss in the open-loop runs: 0.83–0.88× at 7–8 req/s on two replicas, and on one decode GPU 0.63× at 6 req/s, where its peak token rate is about a third lower (2.2–2.5k vs 3.3–3.4k tokens/s). | [`fig_spec_speedup`](figures/final/fig_spec_speedup.png), [`spec_speedup.csv`](results/final/spec_speedup.csv) |
-| 2 | On two replicas the per-token curves cross between 6 and 7 req/s on long answers (TPOT ratio baseline/EAGLE-3 1.44–1.59 at 6 req/s, 0.83–0.88 at 7–8 req/s, three seeds). On identical arrivals at 7 req/s, the speculative replicas' backlog grows 0.14–0.41 requests per second faster than the baseline's, in all six replicas. | [`fig_e1_crossover`](figures/final/fig_e1_crossover.png), [`fig_steady_inflight`](figures/final/fig_steady_inflight.png), [`E1_paired.csv`](results/final/E1_paired.csv) |
-| 3 | Which configuration has more capacity depends on the TPOT target: speculation wins by one rate step at 50 ms, the baseline by one step at 75 ms, and at the Server target (100 ms) both reach about 7 req/s within the 240 s window; at 8 req/s the baseline's attainment is 0.22–0.44 higher. | [`slo_sweep.csv`](results/final/slo_sweep.csv) |
-| 4 | When prompt processing dominates, speculation still gives 1.2–1.5× per token over chunked prefill, even in overload. | [`paired.csv`](results/final/paired.csv), [`points2.csv`](results/final/points2.csv) |
-| 5 | Turning speculation off at large batches (load-aware EAGLE-3) keeps TTFT close to the baseline. Above the knee its token throughput is within 8% of the baseline and it finishes all requests 0–3% later (fixed draft length: 2–6%), but that small loss leaves a larger backlog, so median TPOT is 11–34% higher in five of six replicas at 8 req/s. An chunked prefill control rules out chunking; the source of the small overhead was not identified. | [`E1_paired.csv`](results/final/E1_paired.csv) |
-| 6 | Chunked prefill halves the longest pause between tokens (1.05 s → 0.48 s) at a cost in TTFT and about 12% overload throughput; no capacity gain. | [`points2.csv`](results/final/points2.csv), [`paired.csv`](results/final/paired.csv) |
-| 7 | P/D has two limits. KV-transfer bandwidth: capacity ≈ bandwidth ÷ KV bytes per request, and a 3k-token prompt misses the 2 s TTFT target even with no other load. The decode GPU's token rate: with long answers at 8 req/s it is asked for 3.5–3.8k tokens/s but peaks at 3.3–3.4k, so its backlog grows. | [`fig_pd_model`](figures/final/fig_pd_model.png), [`pd_model.csv`](results/final/pd_model.csv) |
-| 8 | On the real conversation trace at 5 req/s, speculation meets the Server target for 0.37 / 0.14 / 0.15 more of the requests (three seeds, different trace segments); its capacity is in the same 2 req/s grid step as the baseline's in seed 0 and one step higher in seeds 1–2, where the baseline misses 90% by only 0.05. | [`capacity_perseed.csv`](results/final/capacity_perseed.csv), [`fig_attainment_main`](figures/final/fig_attainment_main.png) |
+| Load | Metric | Baseline | EAGLE-3 | Change | Source |
+| --- | --- | ---: | ---: | ---: | --- |
+| One request at a time | Median TPOT | 30.7 ms | 15.5 ms | 1.98× faster | [Batch sweep][speedup] |
+| Long prompts, 2 req/s | Median TPOT | 55.8–69.1 ms | 37.5–44.7 ms | 1.48–1.54× faster | [All points][points] |
+| Conversation trace, 5 req/s | Requests on target | 30–85% | 67–99% | +14 to +37 points | [All points][points] |
+| Long answers, 6 req/s | Median TPOT | 52.9–53.8 ms | 33.9–36.7 ms | 1.44–1.59× faster | [240 s runs][e1] |
+| Long answers, 8 req/s | Median TPOT | 92.8–99.6 ms | 104.9–119.9 ms | 13–20% slower | [240 s runs][e1] |
+| Long answers, 8 req/s | Requests on target | 51–85% | 29–41% | −22 to −43 points | [240 s runs][e1] |
 
-**Answer to Q1: what fills a GPU step decides which configuration serves more** (Server target)
+The first row compares one engine with speculation on and off.
 
-| What fills a step | Where here | Serves more | Evidence |
-|---|---|---|---|
-| A small decode batch | Long answers up to 6 req/s | Speculation: 1.4–2× faster per token; same capacity at 100 ms, one rate step more at 50 ms | Findings 1–3 |
-| A full decode batch | Long answers at 7–8 req/s | Baseline: speculation is 0.83–0.88× per token and falls behind | Findings 2, 3, 5 |
-| Prompt processing | Long prompts, conversation trace | Speculation, 1.2–1.5× per token; chunked prefill if long pauses matter | Findings 4, 6, 8 |
-| Moving the KV cache | P/D on this machine | Co-located serving, unless the GPU-to-GPU copy is fast | Finding 7 |
+**Headline result.** The gain from speculative decoding depends on how many requests are generating tokens at once: 1.98× with one, 1.45× with 32 and none from 96 on.
 
-**How we measured.** A streaming open-loop client ([`pilot_client/`](pilot_client/)) records the
-arrival time of every token; per-request facts are re-extracted from the raw events by
-[`analysis/review/extract.py`](analysis/review/extract.py). Steady-state numbers use only requests
-arriving in the middle of the window (20–50 s of 60 s, 60–210 s of 240 s) and are checked against
-the growth of in-flight requests sampled once per second. In `fig_spec_speedup` the open-loop
-points are placed at the baseline's batch; speculation finishes requests sooner, so its own batch is
-smaller (41–51 against 68–73 requests per GPU at 6 req/s), which puts those points above the
-closed-loop line.
+![Three charts of speculative decoding against the number of requests decoding on one GPU: time per token, speed-up with a fixed batch and speed-up with arriving requests. The speed-up falls from about 2 with one request to about 1 at 96 and more.](figures/final/paper_batch.png)
 
-**Quality check.** Outputs of one configuration are token-identical across restarts. Where EAGLE-3, load-aware EAGLE-3
-or P/D differ from the baseline (19–21 of 30 outputs; the two non-speculative configurations, the
-baseline and chunked prefill, also differ on most), the chosen token is always in the baseline's own top 5 and the log-probability gap has a
-median of 0–0.125 nats: near-ties in bf16 arithmetic, not a method effect. This is not a
-task-quality evaluation ([`qc_logprobs.csv`](results/final/qc_logprobs.csv)).
+(a) and (b) keep a fixed number of requests on the GPU. (c) has one marker per serving run, placed at the baseline's batch; speculation finishes requests sooner and so runs a smaller batch, which puts some markers above the line. [Vector figure](figures/final/paper_batch.pdf) · [Source CSV][speedup]
 
-**Compared with the papers** (numbers checked against the sources in
-[`results/final/literature_numbers.md`](results/final/literature_numbers.md)):
+![Heat map of the share of requests on target for seven configurations, three workloads and several request rates.](figures/final/paper_heatmap.png)
+
+Requests on target (%), median over seeds. Runs last 60 s, except 8\*: 240 s runs at 8 req/s.
+
+**Expected and measured.** The expectations were written down before the final runs, from the papers and our mid-point data.
+
+| Technique | Expected | Measured |
+| --- | --- | --- |
+| EAGLE-3 | Best at light load; loses its advantage at high load | Confirmed: 1.98× faster with one request, 13–20% slower per token at 8 req/s |
+| Load-aware EAGLE-3 | Keeps most of the benefit at high load | Not confirmed: the first token stays nearly as fast as the baseline's at 7 req/s, but at 8 req/s each token is still 8–27% slower |
+| Chunked prefill | Shorter pauses between tokens on long prompts | Confirmed: the longest pause falls from about 1.05 s to 0.48 s under heavy load, with no gain in capacity |
+| P/D | Steadier tokens, but a slower first token and lower capacity | Confirmed: the longest pause is about 60 ms, but a long prompt waits 1.84–1.95 s for its first token against 0.55 s, even with no other load |
+
+**Which configuration to use.** What takes up a GPU step decides which configuration serves more requests on target.
+
+| What takes up a step | When | Best choice here |
+| --- | --- | --- |
+| A small decode batch | Long answers up to 6 req/s | EAGLE-3: 1.4–2× faster per token |
+| A full decode batch | Long answers at 7–8 req/s | Baseline |
+| Prompt processing | Long prompts, conversation trace | EAGLE-3: 1.2–1.5× faster per token than chunked prefill alone |
+| Moving the KV cache | P/D on this machine | Keep both phases on each GPU unless the GPU-to-GPU copy is fast |
+
+**Measurement method.** A [streaming client](pilot_client/) sends requests on a fixed schedule and records when every token arrives. Only requests arriving in the settled middle of a run count: 20–50 s of a 60 s run, 60–210 s of a 240 s run. Each seed is reported separately.
+
+**Compared with the papers.** Published numbers were [checked against the sources](results/final/literature_numbers.md).
 
 | Paper | Published | Ours | Agreement |
-|---|---|---|---|
-| Liu et al. 2026 | EAGLE, Llama-3.1-8B, H100: 1.73× at batch 1 → 1.21× at batch 128; Qwen3-8B EAGLE-3 chain of 3: 2.25 tokens per step | 1.98× at concurrency 1 → about 1× at 96–128 (A40); about 2.3 tokens per step | Same trend; the gain is gone at a smaller batch on the slower A40 |
-| SmartSpec 2024 | Speculation length set from load and acceptance rate, down to none: up to 3.2× lower mean latency than no speculation | Batch-size schedule (load-aware EAGLE-3) keeps first-token time at high load, but finishes 0–3% later than no speculation | Partly; switching off avoids most of the loss, not all of it in our runs |
-| EAGLE-3 2025 | Up to 6.5× (tree drafting, batch 1); 1.38× throughput at batch 64 in SGLang (chain of 3) | 1.09× at concurrency 64 | Lower at large batch; their 6.5× uses tree drafting, not comparable |
-| Sarathi-Serve 2024 | 2.6× capacity over vLLM (Mistral-7B, one A100); 3.5× under a strict 100 ms P99 token-gap target with a 512-token budget | No capacity gain; longest pause halved (2,048-token budget, mean-TPOT target) | Differs; we ran only their relaxed-target budget and a different metric |
-| DistServe 2024 | KV transfer <0.1% of latency over NVLink; 2.0–4.6× request rate over vLLM (chatbot) | Transfer about 350 MB/s over TCP; P/D never exceeds co-located capacity | Differs, explained by the transfer path |
-| vLLM blog (IBM, Sep 2026) | PCIe without P2P: 470 MB transfer about 1.3 s; P/D median TTFT 2.2 s vs 0.7 s co-located; P/D p99 token gap 25–52 ms | 450 MB about 1.3 s; unloaded P/D TTFT 1.84–1.95 s vs 0.55 s; P/D longest pause about 60 ms vs 450–1,060 ms | Agrees |
+| --- | --- | --- | --- |
+| Liu et al. 2026 | EAGLE, Llama-3.1-8B, H100: 1.73× at batch 1, 1.21× at batch 128 | 1.98× with one request, about 1× at 96–128 (A40) | Same trend; the gain ends at a smaller batch on the slower GPU |
+| SmartSpec 2024 | Draft length set from load: up to 3.2× lower mean latency than no speculation | Load-aware EAGLE-3 finishes all requests 0–3% later than no speculation at 8 req/s | Partly; most of the loss is avoided, not all |
+| EAGLE-3 2025 | Up to 6.5× with tree drafting at batch 1; 1.38× throughput at batch 64 | 1.09× with 64 requests | Lower at a large batch; we do not use tree drafting |
+| Sarathi-Serve 2024 | 2.6× capacity over vLLM (Mistral-7B, one A100) | No capacity gain; longest pause halved | Differs; we ran one chunk size and a different metric |
+| DistServe 2024 | KV transfer below 0.1% of latency over NVLink; 2.0–4.6× request rate over vLLM | Transfer at about 350 MB/s over TCP; P/D never exceeds the baseline's capacity | Differs, explained by the transfer path |
+| vLLM blog (IBM, Sep 2026) | PCIe without direct GPU access: 470 MB in about 1.3 s | 450 MB in about 1.3 s | Agrees |
 
-**Main finding.** Speculative decoding is a light-load optimisation for decode-bound traffic: its
-per-token gain is set by how full the decode batch is and turns into a loss once the batch fills.
-Switching it off by batch size protected first-token time but still cost a few percent of
-throughput, which a backlog amplifies near capacity. When prefill dominates it remains useful. P/D
-on this machine was capped by the KV copy between the GPUs and, on long answers, by the token rate
-of its single decode GPU.
+<details>
+<summary>All eight findings with evidence</summary>
 
-## 5. Discussion
+| # | Finding | Evidence |
+| --- | --- | --- |
+| 1 | Speculation's per-token gain falls with the decode batch: 1.98× with 1 request in flight, 1.45× with 32, about 1× (0.91–0.97 for 1–3 draft tokens) with 96–128. On one decode GPU (P/D + EAGLE-3) it is 0.63× at 6 req/s, where the GPU's peak token rate is about a third lower (2.2–2.5k vs 3.3–3.4k tokens/s). | [Figure](figures/final/fig_spec_speedup.png), [CSV][speedup] |
+| 2 | With long answers on two GPUs the per-token curves cross between 6 and 7 req/s (TPOT ratio baseline/EAGLE-3 1.44–1.59 at 6 req/s, 0.83–0.88 at 7–8 req/s, three seeds). At 7 req/s the backlog with speculation grows 0.14–0.41 requests per second faster, on every GPU and seed. | [Crossover](figures/final/fig_e1_crossover.png), [backlog](figures/final/fig_steady_inflight.png), [CSV][e1] |
+| 3 | Which configuration has more capacity depends on the TPOT target: speculation wins by one rate step at 50 ms, the baseline by one step at 75 ms, and at 100 ms both reach about 7 req/s. | [CSV](results/final/slo_sweep.csv) |
+| 4 | When prompt processing dominates, speculation still gives 1.2–1.5× per token over chunked prefill, even in overload. | [Paired comparison](results/final/paired.csv) |
+| 5 | Load-aware EAGLE-3 keeps TTFT close to the baseline. At 8 req/s its token throughput is within 8% of the baseline and it finishes all requests 0–3% later (fixed draft length: 2–6%), but that small loss leaves a larger backlog, so median TPOT is 11–34% higher on five of six GPUs. A chunked prefill control rules out chunking as the cause. | [CSV][e1] |
+| 6 | Chunked prefill halves the longest pause between tokens (1.05 s → 0.48 s) at a cost in TTFT and about 12% overload throughput; no capacity gain. | [All points][points], [paired comparison](results/final/paired.csv) |
+| 7 | P/D has two limits. KV transfer: capacity is about the bandwidth divided by the KV size of a request. Token rate of the one decode GPU: with long answers at 8 req/s it is asked for 3.5–3.8k tokens/s but peaks at 3.3–3.4k, so its backlog grows. | [Figure](figures/final/fig_pd_model.png), [CSV](results/final/pd_model.csv) |
+| 8 | On the conversation trace at 5 req/s, speculation meets the target for 37 / 14 / 15 points more of the requests (three seeds, different trace segments). | [Figure](figures/final/paper_workloads.png), [CSV](results/final/capacity_perseed.csv) |
 
-Every finding comes down to where the GPU time of one engine step goes. With few requests
-decoding, a step is memory-bound and verifying three extra tokens is almost free, so speculation
-nearly halves TPOT. As the batch fills, the step becomes compute-bound and rejected draft tokens
-cost real time, which is the mechanism Liu et al. describe; on an A40 that point comes at a smaller
-batch than on an H100. When long prompts dominate a step, the verification cost hides behind the
-prefill chunk, so speculation keeps paying in overload. P/D moves the interference problem into the
-interconnect: here the intra-node transfer ran over TCP at about 350 MB/s, so on long prompts and
-the trace capacity follows bandwidth ÷ KV bytes per request and DistServe's NVLink assumption does
-not hold; on long answers the single decode GPU's token rate is the tighter limit. Limitations
-(fixed output lengths, smaller KV pool with a draft model, simple routing, two machines for the
-long-window seeds, one chunk budget) are listed in [RESULTS.md](RESULTS.md) §8, and the measurement
-lessons in §7. Open problems: what
-costs load-aware EAGLE-3 a few percent of throughput at draft length 0 (one candidate is that the draft model
-still runs; not checked), and why NIXL did not use CUDA IPC on this host.
+</details>
 
-## 6. Repository layout
+## 5. Discussion and Trade-offs
 
-| Path | Contents |
-|---|---|
-| `pilot_client/` | Load generator (open-loop, streaming), workload builder, metrics, Prometheus scraping |
-| `launch/` | Server launchers: `serve_colocated.sh` (co-located configurations), `serve_pd_nixl.sh` (P/D); settings in `final.env` |
-| `quick/` | Experiment drivers: `final_sweep.sh` (main grid), `final_sweep2.sh` (long-window test and reruns), queue runners, calibration (`calib_k.sh`, `calib_schedule.py`), trace builder, 1 Hz server sampler, transfer diagnostics (`ucx_test.sh`, `nixl_diag*.sh`), point checks |
-| `experiments/` | The exact queues that were run, the calibrated load-aware EAGLE-3 schedule, the calibration table and the pod environment file |
-| `analysis/final/` | Analysis: per-point tables, steady-state check, paired comparisons, SLO sweep, P/D model, quality check, figures, W&B upload |
-| `analysis/review/` | Independent re-extraction of per-request facts from the raw streamed events (`extract.py`) and metric definitions (`lib.py`) |
-| `results/final/` | Result tables (CSV), per-request records (`requests/`), checked literature numbers |
-| `figures/final/` | Figures (PNG and PDF) |
-| `deliverables/` | Paper and slides |
-| `results/midpoint/`, `figures/midpoint/`, `analysis/midpoint/` | Mid-point (Dec 8) results, figures and scripts; superseded by the final runs |
-| `gates/`, `instrumentation/`, `interface/`, `env/`, `vendor/`, `tools/`, `tests/` | Pre-run correctness checks, logging patch, notes on the pinned vLLM interfaces, install notes, Mooncake proxy (mid-point only), mock server, unit tests (`pytest tests`; `tests/fixtures/` holds their synthetic inputs) |
+- **Why the gain disappears.** With few requests, a GPU step mostly waits on memory, so checking three extra tokens is almost free. As the batch fills, the step is limited by compute and rejected draft tokens cost real time, the mechanism Liu et al. describe.
+- **Where speculation still pays.** When long prompts dominate a step, the checking cost is small next to the prompt work, so speculation stays faster even in overload.
+- **What limited P/D.** The KV cache moved at about 350 MB/s because the transfer fell back to TCP. With long answers, the single decode GPU was the tighter limit. The result applies to this software setup, not to P/D in general.
+- **What did not work.** Turning speculation off at large batches did not fully recover the baseline. The n-gram variant had too few drafts accepted to pay off: with long answers it kept 90% of requests on target only up to about 4 req/s, against at least 8 for the baseline (one seed).
+- **Quality check.** Where a configuration's output differs from the baseline's, the chosen token is always in the baseline's top 5 and the log-probability gap has a median of 0–0.125 nats: near-ties in BF16 arithmetic, not an effect of the method. This does not measure task quality ([data](results/final/qc_logprobs.csv)).
+- **Open questions.** What costs load-aware EAGLE-3 a few percent of throughput with drafting off, and why NIXL did not copy directly between the GPUs.
 
-Not used for the final results: `launch/serve_pd.sh` and `vendor/` (Mooncake P/D), `launch/runpod*.env`
-and `quick/midpoint_sweep.sh` (mid-point runs), and the `*/midpoint/` folders.
+Limitations (one model and GPU type, fixed output lengths, one chunk size, two machines of the same type) are listed in [RESULTS.md](RESULTS.md#8-limitations), with the measurement lessons in its Section 7.
 
-## 7. How to reproduce
+## 6. Repository Structure
 
-**Requirements.** Client and tests: `pip install -r requirements.txt` (Python ≥3.10). Figures and
-W&B upload: `pip install -r analysis/requirements.txt`. The scripts that produce the tables use only
-the Python standard library. Serving: a 2× A40 host with the `vllm/vllm-openai:v0.32.0-cu129`
-container.
+```text
+.
+├── README.md
+├── RESULTS.md              # every finding with its numbers, lessons and limitations
+├── LICENSE                 # MIT license
+├── requirements.txt        # load generator and tests
+├── deliverables/           # final paper and presentation
+├── pilot_client/           # load generator, workload builder and metrics
+├── launch/                 # server launch scripts and settings (final.env)
+├── quick/                  # experiment drivers, calibration and trace builder
+├── experiments/            # the exact run queues and the load-aware schedule
+├── analysis/
+│   ├── final/              # tables, figures, headline check and W&B upload
+│   └── review/             # extraction of per-request facts from the raw events
+├── results/final/          # result tables and per-request records
+├── figures/final/          # figures (PNG and PDF)
+├── tests/                  # unit tests and their synthetic inputs
+└── corpus/                 # source and checksums of the prompt text
+```
 
-**1. Machine.** Code at `/workspace/pilot`, data at `/workspace/final` (the scripts assume these
-paths). Install NIXL (`uv pip install nixl`), download the two pinned model revisions (see
-`quick/pod_restart.sh`) and source [`experiments/podenv.sh`](experiments/podenv.sh), which sets
-`PILOT_COMMON_ENV=launch/final.env`.
+`gates/`, `instrumentation/`, `interface/`, `env/` and `tools/` hold the checks made before the runs, a logging patch, interface notes, install notes and a mock server. `vendor/`, `launch/serve_pd.sh`, `launch/runpod*.env`, `quick/midpoint_sweep.sh` and the `midpoint/` folders belong to the mid-point report and are not used for the final results.
 
-**2. Prompts.** Synthetic prompts: `python3 -m pilot_client workload` from the arXiv corpus in
-[`corpus/SOURCE.md`](corpus/SOURCE.md) (source and checksums included, text not). Trace workload:
-`quick/build_trace.py` from `AzureLLMInferenceTrace_conv.csv` and UltraChat 200k.
+## 7. How to Reproduce
 
-**3. Calibration** (chooses the load-aware EAGLE-3 schedule): `quick/calib_k.sh`, then `quick/calib_schedule.py`;
-the result used is [`experiments/m3d_spec.json`](experiments/m3d_spec.json).
+### 7.1 Quickstart: Headline Result
 
-**4. Main result.** Main grid: `bash quick/run_queue.sh experiments/queue_main.txt`. Long-window
-test (finding 2) and P/D reruns: `bash quick/run_queue2.sh experiments/queue_supp.txt` and
-`experiments/queue_e1_seeds12.txt`. Each line launches one configuration, waits until it is idle,
-runs the listed points in the listed (randomised) order and stores the raw streamed events, server
-metrics and, for the supplementary runs, a 1 Hz time series per point.
+This recomputes the long-answer comparison from the saved per-request records. It needs Python 3.10 or newer, no GPU and no packages, and takes less than a second.
 
-**5. Analysis.** Put (or symlink) the raw data directory at `analysis/pod/final`, then from
-`analysis/final/`:
+```bash
+git clone https://github.com/forrzhu/sllm-latency-speculative-serving.git
+cd sllm-latency-speculative-serving
+python3 analysis/final/headline.py
+```
+
+The last rows should read:
+
+```text
+req/s  seed  configuration  median TPOT  on target
+    8     0  baseline           99.6 ms      50.7%
+    8     0  EAGLE-3           119.9 ms      29.1%
+    8     1  baseline           96.4 ms      55.6%
+    8     1  EAGLE-3           114.3 ms      31.0%
+    8     2  baseline           92.8 ms      84.6%
+    8     2  EAGLE-3           104.9 ms      41.4%
+```
+
+### 7.2 Environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt            # load generator and tests
+python -m pip install -r analysis/requirements.txt   # figures and W&B upload
+python -m pytest tests
+```
+
+New measurements need a machine with two A40 GPUs and the `vllm/vllm-openai:v0.32.0-cu129` container, plus `uv pip install nixl` for P/D. The scripts expect this repository at `/workspace/pilot` and write to `/workspace/final`.
+
+### 7.3 Models and Data
+
+```bash
+hf download Qwen/Qwen3-8B --revision b968826d9c46dd6066d109eabc6255188de91218
+hf download RedHatAI/Qwen3-8B-speculator.eagle3 --revision 08610ffa01dd9f16731fe8f627b85905b6aa51c4
+```
+
+| Data | Used for | License |
+| --- | --- | --- |
+| [`ccdv/arxiv-summarization`](https://huggingface.co/datasets/ccdv/arxiv-summarization) | Text of the long-prompt and long-answer workloads ([source and checksums](corpus/SOURCE.md)) | Not stated on the dataset page; the text is not redistributed here |
+| [Azure LLM inference trace 2023](https://github.com/Azure/AzurePublicDataset) (conversation) | Arrival times and lengths of the trace workload | CC-BY-4.0 |
+| [UltraChat 200k](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k) | Text of the trace workload | MIT |
+
+Build the synthetic prompts with `python3 -m pilot_client workload` and the trace workload with `python3 quick/build_trace.py RAW_DIR OUT_DIR 3,5,7 0,1,2`.
+
+### 7.4 Experiments
+
+```bash
+source experiments/podenv.sh                             # selects launch/final.env
+bash quick/run_queue.sh  experiments/queue_main.txt       # all configurations, 60 s runs
+bash quick/run_queue2.sh experiments/queue_supp.txt       # 240 s runs (seed 0) and P/D reruns
+bash quick/run_queue2.sh experiments/queue_e1_seeds12.txt # 240 s runs (seeds 1 and 2)
+```
+
+Each queue line starts one configuration, waits until it is idle and runs the listed loads. The `E2b` and `E3` lines of `queue_supp.txt` (more P/D loads and other chunk sizes) are not part of the results. The load-aware thresholds come from `quick/calib_k.sh` followed by `quick/calib_schedule.py`.
+
+### 7.5 Analysis
+
+The data figures of the paper can be redrawn from this repository alone:
+
+```bash
+python analysis/final/paper_figs.py   # writes figures/final/paper_*.pdf and .png
+```
+
+<details>
+<summary>Commands that rebuild every table and the slide figures from the raw records</summary>
+
+Put (or symlink) the raw data directory at `analysis/pod/final`, then run from `analysis/final/`:
 
 ```bash
 python3 ../review/extract.py ../pod/final/main ../review/requests.pkl   # main grid
-python3 extract2.py ../pod/final/supp/E1 pkl/E1.pkl                      # long-window test
+python3 extract2.py ../pod/final/supp/E1 pkl/E1.pkl                      # 240 s runs
 python3 extract2.py ../pod/final/supp/E2a pkl/E2a.pkl                    # P/D reruns
 python3 points.py && python3 points.py main && python3 points.py E1 && python3 points.py E2a
 python3 steady.py && python3 stats.py && python3 e1_paired.py
@@ -252,20 +283,17 @@ python3 fig_overview.py                                                  # conce
 python3 export_requests.py main E1 E2a                                   # per-request CSVs
 ```
 
-The tables land in `analysis/final/out/`; each matches the file of the same name in
-`results/final/` byte for byte (checked on Dec 14).
+The tables land in `analysis/final/out/`. Each matches the file of the same name in `results/final/` byte for byte (checked on Dec 14).
 
-**Large files.** The raw records (streamed events of every request, server logs and metrics, about
-21 GB) are not in this repository; they are available from the author on request. What is here:
-per-point results in `results/final/points2.csv` (also one W&B run per point with the same
-numbers); per-request records in `results/final/requests/requests_{main,E1,E2a}.csv.gz` (one row
-per scheduled request; columns documented in `analysis/final/export_requests.py`); 1 Hz server and
-GPU time series for the long-window test and the P/D reruns, as W&B run history. Five P/D runs of
-the main grid were contaminated by KV transfers left over from the previous run, and one
-long-window run lost its load client; they are kept but flagged (`leftover` column, W&B tags
-`excluded-leftover-kv` and `excluded-load-client-froze`) and excluded from every result.
+</details>
 
-## 8. AI tool use
+**Records.** The raw records (about 21 GB) are too large for this repository and are available on request. The repository holds [one row per run][points] and [one row per request](results/final/requests/). Five P/D runs and one 240 s run were invalid; they are flagged and excluded from every result.
+
+### 7.6 Experiment Tracking
+
+The [W&B dashboard][wandb] has one run per measured point with its settings, results and interactive charts. The 240 s runs and the P/D reruns also have server and GPU time series sampled once per second. Invalid runs carry the tags `excluded-leftover-kv` and `excluded-load-client-froze`.
+
+## 8. AI Tool Use
 
 I used Claude Code (Anthropic) as a coding and writing assistant. The research questions, the
 experiment design and the conclusions are my own.
@@ -276,7 +304,7 @@ experiment design and the conclusions are my own.
 | Claude Code | Running and monitoring the experiment queues I defined on the GPU machines | `experiments/` | Checked each run's success count and logs; flagged runs are excluded (§7) |
 | Claude Code | Drafting and editing text | `README.md`, `RESULTS.md`, `deliverables/` | Every number regenerated from the raw per-request records by `analysis/final/`; I reviewed and edited all text |
 
-## 9. License and citation
+## 9. License and Citation
 
 Code and documentation: [MIT](LICENSE). Models and data keep their own licenses: Qwen3-8B and the
 EAGLE-3 draft model Apache-2.0; Azure LLM inference trace CC-BY-4.0; UltraChat 200k MIT;
@@ -291,3 +319,10 @@ EAGLE-3 draft model Apache-2.0; Azure LLM inference trace CC-BY-4.0; UltraChat 2
   url          = {https://github.com/forrzhu/sllm-latency-speculative-serving}
 }
 ```
+
+**Contact:** [Open a GitHub issue](https://github.com/forrzhu/sllm-latency-speculative-serving/issues).
+
+[wandb]: https://forge.coreweave.com/wandb/forrest-zhu-columbia-university/SLLM-final-project-Latency-Constrained-LLM-Serving-with-Speculative-Decoding/reports/Latency-constrained-LLM-serving-on-two-A40-GPUs:-speculative-decoding,-chunked-prefill-and-prefill-decode-disaggregation--VmlldzoxODQ0MzMzMQ==
+[speedup]: results/final/spec_speedup.csv
+[points]: results/final/points2.csv
+[e1]: results/final/E1_paired.csv
